@@ -494,8 +494,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         array $filenameFilterCallbacks = [],
         $sort = '',
         $sortRev = false
-    ): array
-    {
+    ): array {
         $files = [];
         $results = $this->resolveFilesInFolder($folderIdentifier, $start, $numberOfItems, $recursive, $filenameFilterCallbacks, $sort, $sortRev);
         foreach ($results as $result) {
@@ -508,14 +507,13 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
 
     protected function resolveFilesInFolder(
         string $folderIdentifier,
-        int    $start = 0,
-        int    $numberOfItems = 0,
-        bool   $recursive = false,
-        array  $filenameFilterCallbacks = [],
+        int $start = 0,
+        int $numberOfItems = 0,
+        bool $recursive = false,
+        array $filenameFilterCallbacks = [],
         string $sort = '',
-        bool   $sortRev = false
-    )
-    {
+        bool $sortRev = false
+    ) {
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
         if ($scheme === CantoUtility::SCHEME_FOLDER || $folderIdentifier === $this->rootFolderIdentifier) {
             // There are no files in folders, just other files and albums.
@@ -578,8 +576,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         array $folderNameFilterCallbacks = [],
         $sort = '',
         $sortRev = false
-    ): array
-    {
+    ): array {
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
         if ($scheme === CantoUtility::SCHEME_ALBUM) {
             // Albums contain only files, not folders.
@@ -662,8 +659,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $folderIdentifier,
         $recursive = false,
         array $folderNameFilterCallbacks = []
-    ): int
-    {
+    ): int {
         return count($this->getFoldersInFolder(
             $folderIdentifier,
             0,
