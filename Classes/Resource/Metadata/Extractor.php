@@ -93,7 +93,7 @@ class Extractor implements ExtractorInterface
                 $categoryData = $this->applyMappedMetaData($mapping, [], $fileData)[0] ?? [];
                 $categories = $this->buildCategoryTree($categoryData);
             } catch (JsonException $exception) {
-                # todo: add mapping logging
+                // todo: add mapping logging
             }
         }
 
@@ -115,7 +115,7 @@ class Extractor implements ExtractorInterface
                 $mapping = json_decode($configuration['metadataMapping'], true, 512, JSON_THROW_ON_ERROR);
                 $metadata = $this->applyMappedMetaData($mapping, $fileData);
             } catch (JsonException $exception) {
-                # todo: add mapping logging
+                // todo: add mapping logging
             }
             //$metadataObjects[] = $metadata['uid'];
         }
