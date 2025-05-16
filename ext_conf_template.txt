@@ -1,3 +1,5 @@
+# cat=basic//; type=boolean; label=Append Seo Filename
+    append_seo_filename = 0
 # cat=basic//; type=string; label=Secure Token for the 'Update Metadata' webhook
     metadata_hook_token =
 # cat=basic//; type=string; label=Secure Token for the 'Add New Version' webhook
