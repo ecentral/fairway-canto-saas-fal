@@ -117,21 +117,22 @@ class Extractor implements ExtractorInterface
             } catch (JsonException $exception) {
                 // todo: add mapping logging
             }
-            //$metadataObjects[] = $metadata['uid'];
         }
 
         $array_filedata = [
             'width' => (int)($fileData['width'] ?? 0),
             'height' => (int)($fileData['height'] ?? 0),
-            'creator' => $fileData['default']['Author'],
-            'copyright' => $fileData['default']['Copyright'],
+            'creator' => $fileData['default']['Author'] ?? '',
+            'copyright' => $fileData['default']['Copyright'] ?? '',
         ];
+
         if (isset($fileData['default']['Creation Tool'])) {
             $array_filedata['creator_tool'] = $fileData['default']['Creation Tool'];
         }
         if (isset($fileData['default']['Pages'])) {
             $array_filedata['pages'] = $fileData['default']['Pages'];
         }
+
         //Refresh sizes after append(for first add a new canto image, before call main filetree in site menu)
         $file->updateProperties($array_filedata);
         $persistenceManager = GeneralUtility::makeInstance(PersistenceManagerInterface::class);
@@ -148,14 +149,14 @@ class Extractor implements ExtractorInterface
         );
     }
 
-    public function fetchDataForFile(File $file): ?array
+    public function fetchDataForFile(File $file, bool $useCache=true): ?array
     {
         $configuration = $file->getStorage()->getConfiguration();
         $this->cantoRepository->initialize($file->getStorage()->getUid(), $configuration);
 
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($file->getIdentifier());
         $identifier = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
-        return $this->cantoRepository->getFileDetails($scheme, $identifier);
+        return $this->cantoRepository->getFileDetails($scheme, $identifier, $useCache);
     }
 
     private function applyMappedMetaData(array $mapping, array $fileData): array

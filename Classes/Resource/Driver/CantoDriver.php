@@ -164,6 +164,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                     'width'  => (int)$fileData['width'],
                     'height' => (int)$fileData['height'],
                 ]);
+                $url .= $fileData['name'] ?? 'bla';
             }
             return rawurldecode($url);
         }
