@@ -31,6 +31,7 @@ use Fairway\CantoSaasFal\Utility\CantoUtility;
 use GuzzleHttp\Exception\GuzzleException;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\FalDumpFileContentsDecoratorStream;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
@@ -60,6 +61,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     public static array $transientCachedFiles = [];
 
     private ?MdcUrlGenerator $mdcUrlGenerator = null;
+    private array $settings;
 
     public function __construct(array $configuration = [])
     {
@@ -67,6 +69,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $this->capabilities = ResourceStorage::CAPABILITY_BROWSABLE |
             ResourceStorage::CAPABILITY_WRITABLE;
         $this->rootFolderIdentifier = $this->buildRootFolderIdentifier();
+
+        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
+        $this->settings = $extensionConfiguration->get('canto_saas_fal'); // Ersetze durch den Extension-Key
     }
 
     public function processConfiguration()
@@ -164,6 +169,10 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                     'width'  => (int)$fileData['width'],
                     'height' => (int)$fileData['height'],
                 ]);
+
+                if (!empty($this->settings['append_seo_filename'])) {
+                    $url .= '-' . $fileData['name'];
+                }
             }
             return rawurldecode($url);
         }

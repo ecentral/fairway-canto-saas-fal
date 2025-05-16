@@ -87,13 +87,20 @@ EOF
                 }
 
                 $metaData = $this->metadataExtractor->extractMetaData($file);
-                $fetchedDataForFile = $this->metadataExtractor->fetchDataForFile($file);
+                $fetchedDataForFile = $this->metadataExtractor->fetchDataForFile($file, false);
                 if (isset($fetchedDataForFile['default'])) {
+                    $modificationTime =$file->getModificationTime();
                     $newmtime = CantoUtility::buildTimestampFromCantoDate($fetchedDataForFile['default']['Date modified']);
-                    if ($fetchedDataForFile && $newmtime > $file->getModificationTime()) {
+
+                    if ($newmtime > $modificationTime) {
+                        if (isset($metaData['name']) && $metaData['name'] !== $file->getName()) {
+                            $targetName = $metaData['name'];
+                            $file->getStorage()->renameFile($file, $targetName);
+                        }
                         $cantoFileRepository->updateModificationDate($file->getUid(), $newmtime);
                         $file->getMetaData()->add($metaData)->save();
                         $file->getForLocalProcessing(false);
+
                         $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
                         foreach ($processedFileRepository->findAllByOriginalFile($file) as $processedFile) {
                             $processedFile->delete(true);

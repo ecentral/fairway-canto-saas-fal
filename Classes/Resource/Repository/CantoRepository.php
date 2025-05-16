@@ -171,12 +171,12 @@ class CantoRepository
         }
     }
 
-    public function getFileDetails(string $scheme, string $fileIdentifier): ?array
+    public function getFileDetails(string $scheme, string $fileIdentifier, bool $useCache=true): ?array
     {
         $combinedIdentifier = CantoUtility::buildCombinedIdentifier($scheme, $fileIdentifier);
         $cacheIdentifier = $this->buildValidCacheIdentifier($combinedIdentifier);
 
-        if ($this->cantoFileCache->has($cacheIdentifier)) {
+        if ($useCache && $this->cantoFileCache->has($cacheIdentifier)) {
             return $this->cantoFileCache->get($cacheIdentifier);
         }
 
