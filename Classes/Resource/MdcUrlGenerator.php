@@ -14,12 +14,12 @@ namespace Fairway\CantoSaasFal\Resource;
 use Fairway\CantoSaasFal\Resource\Event\BeforeMdcUrlGenerationEvent;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-
 /**
  * todo: add documentation
  */
@@ -36,11 +36,16 @@ final class MdcUrlGenerator
 
     private CantoRepository $cantoRepository;
     private EventDispatcher $eventDispatcher;
+    private array $settings;
 
     public function __construct(CantoRepository $cantoRepository, EventDispatcher $eventDispatcher)
     {
         $this->cantoRepository = $cantoRepository;
         $this->eventDispatcher = $eventDispatcher;
+
+        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
+        $this->settings = $extensionConfiguration->get('canto_saas_fal'); // Ersetze durch den Extension-Key
+
     }
 
     public function generateMdcUrl(File $file, array $configuration, bool $srcForImage = false): string
@@ -48,7 +53,13 @@ final class MdcUrlGenerator
         $assetId = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
         $transformedConfiguration = $this->transformConfiguration($file, $configuration);
         $mdcDocumentType = $this->getDocumentType($file);
-        return $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
+        $mdcUrl = $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
+
+        if (!empty($this->settings['append_seo_filename'])) {
+            $mdcUrl .= '-' .$file->getName();
+        }
+
+        return $mdcUrl;
     }
 
     /**
