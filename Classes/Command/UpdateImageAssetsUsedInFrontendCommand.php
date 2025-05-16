@@ -101,7 +101,6 @@ EOF
                         $file->getMetaData()->add($metaData)->save();
                         $file->getForLocalProcessing(false);
 
-
                         $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
                         foreach ($processedFileRepository->findAllByOriginalFile($file) as $processedFile) {
                             $processedFile->delete(true);

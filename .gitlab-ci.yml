@@ -2,7 +2,7 @@ stages:
   - test
 
 validate-composer:
-  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.0
+  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.1
   stage: test
   script:
     - composer validate --no-check-publish --no-check-all --no-interaction
@@ -20,6 +20,9 @@ php-cs-fixer:
   stage: test
   image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.1
   before_script:
+    - echo "$AUTH_JSON" > auth.json
+    - composer config repositories.fairway-canto-saas-api vcs https://gitlab.ecentral.de/fairway/fairway-canto-saas-api.git
+    - composer config repositories.fairway-api vcs https://gitlab.ecentral.de/fairway/fairway-api.git
     - mkdir -p .composer/cache
     - COMPOSER_CACHE_DIR=.composer/cache composer install
   script:
@@ -33,6 +36,9 @@ phpstan-v11:
   image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
   stage: test
   before_script:
+    - echo "$AUTH_JSON" > auth.json
+    - composer config repositories.fairway-canto-saas-api vcs https://gitlab.ecentral.de/fairway/fairway-canto-saas-api.git
+    - composer config repositories.fairway-api vcs https://gitlab.ecentral.de/fairway/fairway-api.git
     - mkdir -p .composer/cache
     - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-core:^12.4
     - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-filemetadata:^12.4

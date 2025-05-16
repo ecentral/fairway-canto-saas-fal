@@ -20,6 +20,7 @@ use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+
 /**
  * todo: add documentation
  */
@@ -56,7 +57,7 @@ final class MdcUrlGenerator
         $mdcUrl = $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
 
         if (!empty($this->settings['append_seo_filename'])) {
-            $mdcUrl .= '-' .$file->getName();
+            $mdcUrl .= '-' . $file->getName();
         }
 
         return $mdcUrl;
@@ -129,7 +130,7 @@ final class MdcUrlGenerator
             if ($crop) {
                 $croppingArea = $configuration['crop'];
                 $cropString = self::CROPPED . $croppingArea->getWidth() . 'x' . $croppingArea->getHeight();
-                $cropString .= ',' . (int)$croppingArea->getOffsetLeft(). ',' . (int)$croppingArea->getOffsetTop();
+                $cropString .= ',' . (int)$croppingArea->getOffsetLeft() . ',' . (int)$croppingArea->getOffsetTop();
             }
         } else {
             if ($crop) {
