@@ -17,7 +17,6 @@ use Fairway\CantoSaasFal\Utility\CantoUtility;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
-use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -125,20 +124,13 @@ final class MdcUrlGenerator
         if (isset($configuration['format'])) {
             $formatString = self::FORMATTED . $configuration['format'];
         }
-        $typo3Version = GeneralUtility::makeInstance(Typo3Version::class);
-        if ($typo3Version->getMajorVersion()>10) {
-            if ($crop) {
-                $croppingArea = $configuration['crop'];
-                $cropString = self::CROPPED . $croppingArea->getWidth() . 'x' . $croppingArea->getHeight();
-                $cropString .= ',' . (int)$croppingArea->getOffsetLeft() . ',' . (int)$croppingArea->getOffsetTop();
-            }
-        } else {
-            if ($crop) {
-                $croppingArea = $configuration['resizedCropped'];
-                $cropString = self::CROPPED . $croppingArea['width'] . 'x' . $croppingArea['height'];
-                $cropString .= ',' . (int)$croppingArea['offsetLeft'] . ',' . (int)$croppingArea['offsetTop'];
-            }
+
+        if ($crop) {
+            $croppingArea = $configuration['resizedCropped'];
+            $cropString = self::CROPPED . $croppingArea['width'] . 'x' . $croppingArea['height'];
+            $cropString .= ',' . (int)$croppingArea['offsetLeft'] . ',' . (int)$croppingArea['offsetTop'];
         }
+
         $event = new BeforeMdcUrlGenerationEvent($configuration, $scaleString, $cropString, $formatString, true);
         return $this->eventDispatcher->dispatch($event)->getMdcUrl();
     }
@@ -150,20 +142,25 @@ final class MdcUrlGenerator
     private function transformConfiguration(File $file, array $configuration): array
     {
         $imageDimension = $this->getMasterImageDimensions($file);
-        if (!empty($configuration['width']) && !empty($configuration['height'])) {
-            $configuration['height'] = (int)$configuration['height'];
-            $configuration['width'] = (int)$configuration['width'];
-            return $configuration;
-        }
-        if ($configuration['maxWidth'] >  $imageDimension['width']) {
-            $configuration['width'] = $configuration['width'] ?? $configuration['maxWidth'] ?? $imageDimension['width'] ?? 0;
+
+        if (!empty($configuration['maxWidth'])) {
+            if ($configuration['maxWidth'] > $imageDimension['width']) {
+                $configuration['width'] = $configuration['width'] ?? $configuration['maxWidth'] ?? $imageDimension['width'] ?? 0;
+            } else {
+                $configuration['width'] = $configuration['maxWidth'];
+            }
         } else {
-            $configuration['width'] = $configuration['maxWidth'];
+            $configuration['width'] = $configuration['width'] ?? $imageDimension['width'] ?? 0;
         }
-        if ($configuration['maxHeight'] >  $imageDimension['height']) {
-            $configuration['height'] = $configuration['height'] ?? $configuration['maxHeight'] ?? $imageDimension['height'] ?? 0;
+
+        if (!empty($configuration['maxHeight'])) {
+            if ($configuration['maxHeight'] > $imageDimension['height']) {
+                $configuration['height'] = $configuration['height'] ?? $configuration['maxHeight'] ?? $imageDimension['height'] ?? 0;
+            } else {
+                $configuration['height'] = $configuration['maxHeight'];
+            }
         } else {
-            $configuration['height'] = $configuration['maxHeight'];
+            $configuration['height'] = $configuration['height'] ?? $imageDimension['height'] ?? 0;
         }
 
         if (($configuration['crop'] ?? null) instanceof Area) {
@@ -176,6 +173,7 @@ final class MdcUrlGenerator
                 'offsetTop' => (int)($configuration['crop']->getOffsetTop() * $imageDimension['scale']),
             ];
         }
+
         $configuration['height'] = (int)$configuration['height'];
         $configuration['width'] = (int)$configuration['width'];
         if ($configuration['width'] === $configuration['height']) {
