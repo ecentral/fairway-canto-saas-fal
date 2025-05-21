@@ -15,7 +15,6 @@ use Fairway\CantoSaasApi\Client;
 use Fairway\CantoSaasApi\ClientOptions;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -97,12 +96,9 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
         return $folderData;
     }
 
-    public function getCantoAlbumContents($albumId): array
+    public function getCantoAlbumContents($albumId, $accessToken, $getApiUrl): array
     {
         try {
-            $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
-            $accessToken = $extensionConfiguration->get('canto_saas_fal', 'access_token');
-            $getApiUrl = $extensionConfiguration->get('canto_saas_fal', 'api_url');
             $apiUrl = $getApiUrl . 'album/' . $albumId;
 
             $gizzleClient = GeneralUtility::makeInstance(GuzzleClientFactory::class)->getClient();
