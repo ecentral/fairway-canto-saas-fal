@@ -107,6 +107,11 @@ class CantoRepository
         return $this->client;
     }
 
+    public function getDriverConfiguration(): array
+    {
+        return $this->driverConfiguration;
+    }
+
     /**
      * @throws InvalidResponseException
      * @throws NotAuthorizedException

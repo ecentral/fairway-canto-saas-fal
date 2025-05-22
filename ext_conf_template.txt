@@ -1,4 +1,4 @@
-# cat=basic//; type=boolean; label=Append Seo Filename
+# cat=basic//; type=boolean; label=Append Seo Filename: Important - A .htaccess, Apache or Nginx configuration must also be stored, otherwise the Seo-Urls will not work! Look at README.md from the module.;
     append_seo_filename = 0
 # cat=basic//; type=string; label=Secure Token for the 'Update Metadata' webhook
     metadata_hook_token =

@@ -168,7 +168,7 @@ class Extractor implements ExtractorInterface
                 $fileDataKey = [0 => $fileDataKey];
             }
             foreach ($fileDataKey as $languageUid => $key) {
-                $fileDataKeyArray = explode('->', $key);
+                $fileDataKeyArray =$key;
                 $value = $this->extractFromMetadata($fileData, $fileDataKeyArray);
                 if ($value) {
                     $metadata[(int)$languageUid][$metadataKey] = $value;

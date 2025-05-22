@@ -138,3 +138,7 @@ $signalSlotDispatcher->connect(
  * Ignored in V12 service.yaml
 */
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto'] = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV11AndV10::class;
+
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['middleware'][\Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class] = [
+    'target' => \Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class,
+];
