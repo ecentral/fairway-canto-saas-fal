@@ -124,10 +124,11 @@
     cursor: pointer;
     transform-origin: center;
     transition: transform 0.2s ease;
+    transform: rotate(-90deg);
 }
 
 .folder-toggle.open {
-    transform: rotate(-90deg);
+    transform: rotate(0deg);
 }
 
 .folder-label {

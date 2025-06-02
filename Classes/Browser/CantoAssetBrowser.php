@@ -18,7 +18,6 @@ use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use TYPO3\CMS\Backend\ElementBrowser\AbstractElementBrowser;
 use TYPO3\CMS\Backend\ElementBrowser\ElementBrowserInterface;
 use TYPO3\CMS\Backend\Tree\View\LinkParameterProviderInterface;
-use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -67,13 +66,12 @@ final class CantoAssetBrowser extends AbstractElementBrowser implements ElementB
         /** @var CantoClientFactory $cantoClientFactory */
         $cantoClientFactory = GeneralUtility::makeInstance(CantoClientFactory::class);
         $client = $cantoClientFactory->createClientFromDriverConfiguration($this->storage->getConfiguration());
+        $client->authorizeWithClientCredentials();
+        $accessToken = $client->getAccessToken();
+        $getApiUrl = $client->getApiUrl();
+        $apiUrl =  $client->getApiUrl() . 'tree/';
 
-        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
-        $accessToken = $extensionConfiguration->get('canto_saas_fal', 'access_token');
-        $getApiUrl = $extensionConfiguration->get('canto_saas_fal', 'api_url');
-        $apiUrl = $getApiUrl . 'tree/';
-
-        $cantoHierarchy = $cantoClientFactory->getCantoHierarchy($apiUrl, $accessToken);
+        $cantoHierarchy = $cantoClientFactory->getCantoHierarchy($apiUrl, $client->getAccessToken());
 
         $albumId = $this->getRequest()->getQueryParams()['albumId'] ?? '';
         $albumContents = [];
@@ -81,7 +79,7 @@ final class CantoAssetBrowser extends AbstractElementBrowser implements ElementB
 
         if (!empty($albumId)) {
             $selectedAlbumId = $albumId;
-            $albumContents = $cantoClientFactory->getCantoAlbumContents($albumId);
+            $albumContents = $cantoClientFactory->getCantoAlbumContents($albumId, $accessToken, $getApiUrl);
         }
 
         /** @var CantoRepository $cantoRepository */
