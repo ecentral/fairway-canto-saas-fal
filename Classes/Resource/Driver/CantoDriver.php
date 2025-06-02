@@ -32,6 +32,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\FalDumpFileContentsDecoratorStream;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
@@ -40,6 +41,7 @@ use TYPO3\CMS\Core\Resource\Driver\AbstractDriver;
 use TYPO3\CMS\Core\Resource\Driver\StreamableDriverInterface;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -158,21 +160,36 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $useMdc = CantoUtility::isMdcActivated($this->configuration);
 
         $fileData = $this->cantoRepository->getFileDetails($scheme, $fileIdentifier);
-        if ($useMdc && $this->mdcUrlGenerator) {
-            $type = $this->mdcUrlGenerator->getDocumentType($identifier);
-            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $type, false);
 
-            if ($type === 'document') {
+        if ($useMdc && $this->mdcUrlGenerator) {
+            $mdcDocumentType = $this->mdcUrlGenerator->getDocumentType($identifier);
+            $urlCropConfiguration = $this->mdcUrlGenerator->addOperationToMdcUrl([
+                'width'  => (int)$fileData['width'],
+                'height' => (int)$fileData['height'],
+            ]);
+
+            if (!empty($this->settings['append_seo_filename']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
+                $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByPageId($GLOBALS['TSFE']->id);
+                $baseUrl = (string)$site->getBase();
+                $tempUrl = '%sdownload/%s/%s/%s/%s/%s/%s/%s';
+                return sprintf(
+                    $tempUrl,
+                    $baseUrl,
+                    \base64_encode($this->cantoRepository->getDriverConfiguration()['mdcDomainName']),
+                    $this->cantoRepository->getDriverConfiguration()['mdcAwsAccountId'],
+                    'asset',
+                    $mdcDocumentType,
+                    $fileIdentifier,
+                    \base64_encode($urlCropConfiguration),
+                    $fileData['name']
+                );
+            }
+
+            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, false);
+            if ($mdcDocumentType === 'document') {
                 $url .= $fileData['name'] ?? '';
             } else {
-                $url .= $this->mdcUrlGenerator->addOperationToMdcUrl([
-                    'width'  => (int)$fileData['width'],
-                    'height' => (int)$fileData['height'],
-                ]);
-
-                if (!empty($this->settings['append_seo_filename'])) {
-                    $url .= '-' . $fileData['name'];
-                }
+                $url .= $urlCropConfiguration;
             }
             return rawurldecode($url);
         }

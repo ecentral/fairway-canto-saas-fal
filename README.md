@@ -1,3 +1,4 @@
+
 # Canto SaaS FAL
 
 ## Asset Picker
@@ -10,3 +11,48 @@ in the site configuration.
 In addition, the asset picker must be enabled for editors
 by setting `permissions.file.default.cantoAssetPicker = 1` in user TSconfig
 or `permissions.file.storage.[storageUID].cantoAssetPicker = 1`.
+
+#### MDC
+
+To activate MDC mode, the MDC domain name and the MDC AWS account ID must be stored in the backend in your file storage for Canto.
+MDC DomainName and the MDC AWS Account ID must be stored.
+In addition, the Seo Urls can then be activated so that no cloud links appear in the frontend,
+but readable urls with file names from Canto.
+
+
+#### Seo Urls for
+Seo urls can be activated in the Typo3 backend under ***Admintools->Settings->Configure Extension->canto_saas_fal->Append seo filename***  can be activated.
+
+**Important**
+A .htaccess, Apache or Nginx configuration must also be stored, otherwise the Seo-Urls will not work!
+
+##### .htaccess configuration
+
+    RewriteEngine On
+
+    # Wenn die URL mit /download/ beginnt
+    RewriteCond %{REQUEST_URI} ^/download/
+
+    # Und die Datei existiert NICHT
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-d
+
+    # Dann leite an index.php weiter, mit allen Parametern
+    RewriteRule ^(.*)$ /index.php [QSA,L]
+
+##### nginx
+
+    location ^~ /download/ {
+		 try_files $uri /index.php$is_args$args;
+	}
+
+##### Apache
+
+    <IfModule mod_rewrite.c>
+	    RewriteEngine On
+		# Regel nur für /download/
+		RewriteCond %{REQUEST_URI} ^/download/
+        RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+        RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-d
+        RewriteRule ^(.*)$ /index.php [QSA,L]
+	</IfModule>

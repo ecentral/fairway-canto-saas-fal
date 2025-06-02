@@ -16,8 +16,11 @@ use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -48,18 +51,33 @@ final class MdcUrlGenerator
 
     }
 
+    /**
+     * @throws SiteNotFoundException
+     */
     public function generateMdcUrl(File $file, array $configuration, bool $srcForImage = false): string
     {
         $assetId = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
         $transformedConfiguration = $this->transformConfiguration($file, $configuration);
         $mdcDocumentType = $this->getDocumentType($file);
-        $mdcUrl = $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
 
-        if (!empty($this->settings['append_seo_filename'])) {
-            $mdcUrl .= '-' . $file->getName();
+        if (!empty($this->settings['append_seo_filename']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
+            $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByPageId($GLOBALS['TSFE']->id);
+            $baseUrl = (string)$site->getBase();
+            $tempUrl = '%sdownload/%s/%s/%s/%s/%s/%s/%s';
+            return sprintf(
+                $tempUrl,
+                $baseUrl,
+                \base64_encode($this->cantoRepository->getDriverConfiguration()['mdcDomainName']),
+                $this->cantoRepository->getDriverConfiguration()['mdcAwsAccountId'],
+                $srcForImage ? 'rendition' : 'asset',
+                $mdcDocumentType,
+                $assetId,
+                \base64_encode($this->addOperationToMdcUrl($transformedConfiguration)),
+                $file->getName()
+            );
         }
 
-        return $mdcUrl;
+        return $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
     }
 
     /**
