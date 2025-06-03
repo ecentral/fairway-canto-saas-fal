@@ -25,7 +25,7 @@ class RequestCantoMiddleware implements MiddlewareInterface
         $path = $request->getUri()->getPath();
 
         // Muster: /download/{assetType}/{mdcDocumentType}/{assetId}/{hashedParameter}/{filename}
-        if (preg_match('#^/download/([a-zA-Z0-9=]+)/([a-zA-Z0-9]+)/(asset|rendition)/(image|document)/([a-zA-Z0-9=]+)/([a-zA-Z0-9=]+)/([a-zA-Z0-9\.\-_]+)$#', $path, $matches)) {
+        if (preg_match('#^/download/([a-zA-Z0-9=]+)/([a-zA-Z0-9]+)/(asset|rendition)/(image|document)/([a-zA-Z0-9=]+)/([a-zA-Z0-9=]+)/([a-zA-Z0-9\.\-_%]+)$#', $path, $matches)) {
             [$fullMatch,$mdcDomainName, $mdcAwsAccountId, $assetType, $mdcDocumentType, $assetId, $hashedParameter, $filename] = $matches;
 
             $cloudUrl = $this->buildCloudUrl($mdcDomainName, $mdcAwsAccountId, $assetType, $mdcDocumentType, $assetId, $hashedParameter);
