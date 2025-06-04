@@ -276,14 +276,37 @@ class CantoRepository
         }
     }
 
-    public function generateMdcUrl(string $assetId, string $mdcDocumentType, bool $srcForImage = false): string
+    public const IMAGE_MIME_TYPE = [
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+        'gif'  => 'image/gif',
+        'bmp'  => 'image/bmp',
+        'webp' => 'image/webp',
+        'tiff' => 'image/tiff',
+        'tif'  => 'image/tiff',
+        'svg'  => 'image/svg+xml',
+        'ico'  => 'image/vnd.microsoft.icon',
+        'heic' => 'image/heic',
+        'heif' => 'image/heif',
+        'avif' => 'image/avif',
+        'x-icon' => 'image/x-icon'
+    ];
+
+    public function generateMdcUrl(string $assetId, string $mdcDocumentType, string $mimetype, bool $srcForImage = false): string
     {
         $domain = $this->driverConfiguration['mdcDomainName'];
         $awsAccountId = $this->driverConfiguration['mdcAwsAccountId'];
-        if (($mdcDocumentType == 'image' && $srcForImage == true) || ($mdcDocumentType != 'image' && $srcForImage == true) || ($mdcDocumentType == 'image' && $srcForImage == false)) {
-            return sprintf('https://%s/rendition/%s/image_%s/', $domain, $awsAccountId, $assetId);
+        if ($srcForImage) {
+            if (in_array($mimetype, CantoRepository::IMAGE_MIME_TYPE)) {
+                return sprintf('https://%s/image/%s/image_%s/', $domain, $awsAccountId, $assetId);
+            }
+        } else {
+            if ($mdcDocumentType == 'video' || $mdcDocumentType == 'image' || $mdcDocumentType == 'document') {
+                return sprintf('https://%s/asset/%s/%s_%s/', $domain, $awsAccountId, $mdcDocumentType, $assetId);
+            }
         }
-        return sprintf('https://%s/asset/%s/document_%s/', $domain, $awsAccountId, $assetId);
+        return sprintf('https://%s/rendition/%s/image_%s/', $domain, $awsAccountId, $assetId);
     }
 
     public function getFilesInFolder(

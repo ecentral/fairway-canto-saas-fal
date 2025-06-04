@@ -20,8 +20,8 @@ In addition, the Seo Urls can then be activated so that no cloud links appear in
 but readable urls with file names from Canto.
 
 
-#### Seo Urls for
-Seo urls can be activated in the Typo3 backend under ***Admintools->Settings->Configure Extension->canto_saas_fal->Append seo filename***  can be activated.
+#### Hide MDC-Cloud Url
+Hide MDC-Cloud Url can be activated in the Typo3 backend under ***Admintools->Settings->Configure Extension->canto_saas_fal->Hide MDC-Cloud Url***  can be activated.
 
 **Important**
 A .htaccess, Apache or Nginx configuration must also be stored, otherwise the Seo-Urls will not work!

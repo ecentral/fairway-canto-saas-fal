@@ -153,7 +153,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     /**
      * @param string $identifier
      */
-    public function getPublicUrl($identifier): ?string
+    public function getPublicUrl($identifier, $file = null): ?string
     {
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($identifier);
         $fileIdentifier = CantoUtility::getIdFromCombinedIdentifier($identifier);
@@ -168,7 +168,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                 'height' => (int)$fileData['height'],
             ]);
 
-            if (!empty($this->settings['append_seo_filename']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
+            if (!empty($this->settings['append_middleware_requests']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
                 $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByPageId($GLOBALS['TSFE']->id);
                 $baseUrl = (string)$site->getBase();
                 $tempUrl = '%sdownload/%s/%s/%s/%s/%s/%s/%s';
@@ -184,12 +184,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                     $fileData['name']
                 );
             }
-
-            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, false);
-            if ($mdcDocumentType === 'document') {
-                $url .= $fileData['name'] ?? '';
-            } else {
-                $url .= $urlCropConfiguration;
+            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, $file->getMimeType() ?? '', false);
+            if ($mdcDocumentType === 'document' || $mdcDocumentType === 'video' || $mdcDocumentType === 'image') {
+                if (!empty($this->settings['append_seo_filename'])) {
+                    $url .= ($fileData['name'] ?? '') . '?content-disposition=inline';
+                }
             }
             return rawurldecode($url);
         }
