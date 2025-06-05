@@ -36,7 +36,6 @@ final class MdcUrlGenerator
     public const FORMATTED = '-F';
     // get image cropped to an area, formatted as -C<width>x<height>,<x>,<y>
     public const CROPPED = '-C';
-
     private CantoRepository $cantoRepository;
     private EventDispatcher $eventDispatcher;
     private array $settings;
@@ -60,7 +59,7 @@ final class MdcUrlGenerator
         $transformedConfiguration = $this->transformConfiguration($file, $configuration);
         $mdcDocumentType = $this->getDocumentType($file);
 
-        if (!empty($this->settings['append_seo_filename']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
+        if (!empty($this->settings['append_middleware_requests']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
             $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByPageId($GLOBALS['TSFE']->id);
             $baseUrl = (string)$site->getBase();
             $tempUrl = '%sdownload/%s/%s/%s/%s/%s/%s/%s';
@@ -77,7 +76,12 @@ final class MdcUrlGenerator
             );
         }
 
-        return $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
+        $mdcUrl = $this->cantoRepository->generateMdcUrl($assetId, $mdcDocumentType, $file->getMimeType(), $srcForImage) . $this->addOperationToMdcUrl($transformedConfiguration);
+        if (!empty($this->settings['append_seo_filename']) && in_array($file->getMimeType(), CantoRepository::IMAGE_MIME_TYPE)) {
+            $mdcUrl .= '/' . $file->getName();
+        }
+
+        return $mdcUrl;
     }
 
     /**

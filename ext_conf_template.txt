@@ -1,5 +1,7 @@
-# cat=basic//; type=boolean; label=Append Seo Filename: Important - A .htaccess, Apache or Nginx configuration must also be stored, otherwise the Seo-Urls will not work! Look at README.md from the module.;
+# cat=basic//; type=boolean; label=Append Seo Filename;
     append_seo_filename = 0
+# cat=basic//; type=boolean; label=Hide MDC-Cloud Url: Important - A .htaccess, Apache or Nginx configuration must also be stored, otherwise the mdc-middleware-request will not work! Look at README.md from the module.;
+    append_middleware_requests = 0
 # cat=basic//; type=string; label=Secure Token for the 'Update Metadata' webhook
     metadata_hook_token =
 # cat=basic//; type=string; label=Secure Token for the 'Add New Version' webhook
