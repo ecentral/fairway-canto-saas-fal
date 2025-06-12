@@ -17,6 +17,9 @@ use Fairway\CantoSaasFal\Resource\Event\AfterMetaDataExtractionEvent;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use JsonException;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Index\ExtractorInterface;
@@ -76,6 +79,7 @@ class Extractor implements ExtractorInterface
 
         return $this->dispatcher->dispatch($event)->getMetadata();
     }
+
     public function getMappedCategories(File $file): array
     {
         $fileData = $this->fetchDataForFile($file);
@@ -241,52 +245,78 @@ class Extractor implements ExtractorInterface
     }
 
     /**
+     * Build category tree from mapped configuration
      * @param array $mappedCategoryConfiguration
-     * @param Category|null $parent
-     * @param CategoryRepository|null $categoryRepository
-     * @return Category[]
+     * @param int $parentUid
+     * @return int[]
      */
-    private function buildCategoryTree(array $mappedCategoryConfiguration, Category $parent = null, CategoryRepository $categoryRepository = null): array
+    private function buildCategoryTree(array $mappedCategoryConfiguration, int $parentUid = 0): array
     {
-        $categoryRepository ??= GeneralUtility::makeInstance(CategoryRepository::class);
-        assert($categoryRepository instanceof CategoryRepository);
         $categories = [];
         foreach ($mappedCategoryConfiguration as $title => $children) {
-            $category = $parent;
+            $categoryUid = $parentUid;
             if (is_string($title)) {
-                $category = $this->addCategory($title, $parent, $categoryRepository);
-                $categories[] = $category;
+                $categoryUid = $this->addCategory($title, $parentUid);
+                if ($categoryUid > 0) {
+                    $categories[] = $categoryUid;
+                }
             }
-            if (is_array($children) && $category !== null) {
-                $categories = [...$categories, ...$this->buildCategoryTree($children, $category, $categoryRepository)];
+            if (is_array($children) && $categoryUid > 0) {
+                $childCategories = $this->buildCategoryTree($children, $categoryUid);
+                $categories = array_merge($categories, $childCategories);
             }
             if (is_string($children)) {
-                $categories[] = $this->addCategory($children, $category, $categoryRepository);
+                $childCategoryUid = $this->addCategory($children, $categoryUid);
+                if ($childCategoryUid > 0) {
+                    $categories[] = $childCategoryUid;
+                }
             }
         }
         return $categories;
     }
 
-    private function addCategory(string $title, ?Category $parent, CategoryRepository $repository): Category
+    private function addCategory(string $title, int $parentUid = 0): int
     {
-        assert(is_callable([$repository, 'findByTitle']));
-        $category = $repository->findByTitle($title)->toArray()[0] ?? null;
-        if ($category === null) {
-            $category = new Category();
-            $category->setDescription('Canto generated category');
-            $category->setTitle($title);
-            if ($parent) {
-                $category->setParent($parent);
-            }
-            $repository->add($category);
+        $queryBuilder = $this->getQueryBuilder('sys_category');
+        $existingCategory = $queryBuilder
+            ->select('uid')
+            ->from('sys_category')
+            ->where(
+                $queryBuilder->expr()->eq('title', $queryBuilder->createNamedParameter($title)),
+                $queryBuilder->expr()->eq('parent', $queryBuilder->createNamedParameter($parentUid))
+            )
+            ->executeQuery()
+            ->fetchAssociative();
+
+        if ($existingCategory) {
+            return (int)$existingCategory['uid'];
         }
-        return $category;
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $data = [
+            'sys_category' => [
+                'NEW_CATEGORY' => [
+                    'title' => $title,
+                    'parent' => $parentUid,
+                    'description' => 'Canto generated category',
+                    'pid' => 0, // Root page
+                ]
+            ]
+        ];
+
+        $dataHandler->start($data, []);
+        $dataHandler->process_datamap();
+
+        if (isset($dataHandler->substNEWwithIDs['NEW_CATEGORY'])) {
+            return (int)$dataHandler->substNEWwithIDs['NEW_CATEGORY'];
+        }
+
+        return 0;
     }
 
     private function getQueryBuilder(string $forTable): QueryBuilder
     {
         return GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getConnectionForTable($forTable)
-            ->createQueryBuilder();
+            ->getQueryBuilderForTable($forTable);
     }
 }
