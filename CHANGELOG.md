@@ -1,4 +1,6 @@
 ### Update
+
+1.1.2 - Fix extractor metadata import
 1.1.1 - MDC Cloud Url revised
 1.1.0 - RequestMiddleware added so that MDC urls can be hidden
 1.0.9 - Filecropping fix for v12 and v13, append filename from custom seo parameter
