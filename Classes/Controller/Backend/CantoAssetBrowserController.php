@@ -101,20 +101,14 @@ class CantoAssetBrowserController
     {
         $search = new AssetSearch();
         $searchType = $request->getQueryParams()['search']['type'] ?? '';
-        $allowedFileExtensions = $request->getQueryParams()['allowedFileExtensions'] ?? '';
-        if ($allowedFileExtensions) {
-            $search->setKeyword(implode('|', array_map(
-                static fn (string $fileExtension) => '.' . trim($fileExtension),
-                explode(',', $allowedFileExtensions)
-            )));
-        }
 
         // TODO We cannot use keyword search and file extension filter because of missing support for logical grouping.
         switch ((string)$searchType) {
             case 'identifier':
                 $identifier = (string)($request->getQueryParams()['search']['identifier'] ?? '');
                 $scheme = (string)($request->getQueryParams()['search']['scheme'] ?? '');
-                $search->setIdentifier($identifier);
+                $search->setKeyword($identifier);
+                $search->setSearchInField('filename');
                 $search->setScheme($scheme);
                 break;
             case 'categories':
@@ -123,7 +117,7 @@ class CantoAssetBrowserController
                 break;
             case 'tags':
                 $searchQuery = (string)($request->getQueryParams()['search']['query'] ?? '');
-                $search->setTags($searchQuery);
+                $search->setTags(urlencode($searchQuery));
                 break;
             default:
                 throw new InvalidSearchTypeException(
