@@ -32,6 +32,11 @@ const defaultValues = {
   scheme: 'image',
 };
 
+const PaginationSettings = {
+  itemsPerPage: 12,
+  maxPagesToShow: 5
+};
+
 class BrowseCantoAssets {
   constructor() {
     this.storageUid = document.body.dataset.storageUid;
@@ -123,10 +128,6 @@ class BrowseCantoAssets {
 
 
   processAlbumContents() {
-    const PaginationSettings = {
-      itemsPerPage: 12,
-      maxPagesToShow: 5
-    };
 
     const albumItems = document.querySelectorAll('.canto-asset-grid .canto-asset-item');
     const resultContainer = document.querySelector(Selectors.resultContainer);
@@ -209,12 +210,12 @@ class BrowseCantoAssets {
   }
 
   createPaginationHTML(currentPage, totalPages) {
-    const maxPagesToShow = PaginationSettings.maxPagesToShow;
-    let startPage = Math.max(1, currentPage - Math.floor(maxPagesToShow / 2));
-    let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
 
-    if (endPage - startPage + 1 < maxPagesToShow) {
-      startPage = Math.max(1, endPage - maxPagesToShow + 1);
+    let startPage = Math.max(1, currentPage - Math.floor(PaginationSettings.maxPagesToShow / 2));
+    let endPage = Math.min(totalPages, startPage + PaginationSettings.maxPagesToShow - 1);
+
+    if (endPage - startPage + 1 < PaginationSettings.maxPagesToShow) {
+      startPage = Math.max(1, endPage - PaginationSettings.maxPagesToShow + 1);
     }
 
     let paginationHTML = `

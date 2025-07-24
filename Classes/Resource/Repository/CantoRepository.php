@@ -126,7 +126,7 @@ class CantoRepository
             ->setStart($search->getStart())
             ->setLimit($search->getLimit())
             ->setApproval($search->getStatus())
-            ->setScheme(implode('|', $search->getSchemes()));
+            ->setScheme($search->getScheme());
         $response = $this->client->asset()->search($request);
         $assetSearchResponse = new AssetSearchResponse();
 

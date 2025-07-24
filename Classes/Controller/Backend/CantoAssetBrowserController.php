@@ -32,6 +32,9 @@ use TYPO3\CMS\Fluid\View\StandaloneView;
 
 class CantoAssetBrowserController
 {
+
+    public const SEARCH_IN_FIELD = 'filename';
+
     protected StorageRepository $storageRepository;
 
     public function __construct(StorageRepository $storageRepository)
@@ -101,20 +104,14 @@ class CantoAssetBrowserController
     {
         $search = new AssetSearch();
         $searchType = $request->getQueryParams()['search']['type'] ?? '';
-        $allowedFileExtensions = $request->getQueryParams()['allowedFileExtensions'] ?? '';
-        if ($allowedFileExtensions) {
-            $search->setKeyword(implode('|', array_map(
-                static fn (string $fileExtension) => '.' . trim($fileExtension),
-                explode(',', $allowedFileExtensions)
-            )));
-        }
 
         // TODO We cannot use keyword search and file extension filter because of missing support for logical grouping.
         switch ((string)$searchType) {
             case 'identifier':
                 $identifier = (string)($request->getQueryParams()['search']['identifier'] ?? '');
                 $scheme = (string)($request->getQueryParams()['search']['scheme'] ?? '');
-                $search->setIdentifier($identifier);
+                $search->setKeyword($identifier);
+                $search->setSearchInField(self::SEARCH_IN_FIELD);
                 $search->setScheme($scheme);
                 break;
             case 'categories':
@@ -123,7 +120,7 @@ class CantoAssetBrowserController
                 break;
             case 'tags':
                 $searchQuery = (string)($request->getQueryParams()['search']['query'] ?? '');
-                $search->setTags($searchQuery);
+                $search->setTags(urlencode($searchQuery));
                 break;
             default:
                 throw new InvalidSearchTypeException(
