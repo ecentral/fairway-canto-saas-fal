@@ -32,6 +32,9 @@ use TYPO3\CMS\Fluid\View\StandaloneView;
 
 class CantoAssetBrowserController
 {
+
+    public const SEARCH_IN_FIELD = 'filename';
+
     protected StorageRepository $storageRepository;
 
     public function __construct(StorageRepository $storageRepository)
@@ -108,7 +111,7 @@ class CantoAssetBrowserController
                 $identifier = (string)($request->getQueryParams()['search']['identifier'] ?? '');
                 $scheme = (string)($request->getQueryParams()['search']['scheme'] ?? '');
                 $search->setKeyword($identifier);
-                $search->setSearchInField('filename');
+                $search->setSearchInField(self::SEARCH_IN_FIELD);
                 $search->setScheme($scheme);
                 break;
             case 'categories':
