@@ -139,6 +139,10 @@ $signalSlotDispatcher->connect(
 */
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto'] = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV11AndV10::class;
 
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Core\Resource\ResourceStorage::class] = [
+    'className' => Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorage::class,
+];
+
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['middleware'][\Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class] = [
     'target' => \Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class,
 ];
