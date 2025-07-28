@@ -12,9 +12,9 @@ $cantoFilePermissions = [
     'canto_file_permission_write' => 'Canto Files: Write',
     'canto_file_permission_add' => 'Canto Files: Add',
     'canto_file_permission_rename' => 'Canto Files: Rename',
-    'canto_file_permission_replace' => 'Canto Files: Replace',
-    'canto_file_permission_move' => 'Canto Files: Move',
-    'canto_file_permission_copy' => 'Canto Files: Copy',
+    //'canto_file_permission_replace' => 'Canto Files: Replace', //@TODO append replace function to cantodriver
+    //'canto_file_permission_move' => 'Canto Files: Move', //@TODO append move function to cantodriver
+    //'canto_file_permission_copy' => 'Canto Files: Copy', //@TODO append copy function to cantodriver
     'canto_file_permission_delete' => 'Canto Files: Delete',
     'canto_file_permission_editmeta' => 'Canto Files: Edit Meta Data',
 ];
@@ -70,9 +70,9 @@ $cantoFolderPermissions = [
     'canto_folder_permission_read' => 'Canto Folder: Read',
     'canto_folder_permission_write' => 'Canto Folder: Write',
     'canto_folder_permission_add' => 'Canto Folder: Add',
-    'canto_folder_permission_rename' => 'Canto Folder: Rename',
-    'canto_folder_permission_move' => 'Canto Folder: Move',
-    'canto_folder_permission_copy' => 'Canto Folder: Copy',
+    //'canto_folder_permission_rename' => 'Canto Folder: Rename', //@TODO Rename folder implement function
+    //'canto_folder_permission_move' => 'Canto Folder: Move', //@TODO append move function to cantodriver
+    //'canto_folder_permission_copy' => 'Canto Folder: Copy', //@TODO append copy function to cantodriver
     'canto_folder_permission_delete' => 'Canto Folder: Delete',
     'canto_folder_permission_recursive' => 'Canto Folder: Recursive Delete',
 ];
