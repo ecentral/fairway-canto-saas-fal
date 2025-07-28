@@ -1,5 +1,6 @@
 ### Update
 
+1.2.0 - User and group rights for Canto have been added. These can now be customized in the backend under Users and Groups, Canto Files, and Canto Folder.
 1.1.2 - Fix extractor metadata import
 1.1.1 - MDC Cloud Url revised
 1.1.0 - RequestMiddleware added so that MDC urls can be hidden
