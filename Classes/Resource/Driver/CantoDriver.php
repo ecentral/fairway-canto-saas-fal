@@ -44,7 +44,6 @@ use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
 
@@ -338,7 +337,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     {
         return [
             'r' => true,
-            'w' => ExtensionManagementUtility::isLoaded('CantoSaasFalPremium')
+            'w' => false,
         ];
     }
 
@@ -841,24 +840,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function createFolder($newFolderName, $parentFolderIdentifier = '', $recursive = false): string
     {
-        $createAlbum = str_starts_with($newFolderName, 'A:');
-        $newFolderName = str_replace([
-            'A:',
-            'F:'
-        ], '', $newFolderName);
-        $request = new CreateAlbumFolderRequest($newFolderName);
-        $request->setParentFolder(CantoUtility::getIdFromCombinedIdentifier($parentFolderIdentifier));
-        try {
-            if ($createAlbum) {
-                return 'album<>' . $this->cantoRepository->getClient()->libraryTree()->createAlbum($request)->getId();
-            }
-            $folder = $this->cantoRepository->getClient()->libraryTree()->createFolder($request);
-            $id = 'folder<>' . $folder->getId();
-            $this->cantoRepository->setFolderCache($id, $folder->getResponseData());
-            return $id;
-        } catch (NotAuthorizedException|InvalidResponseException $e) {
-            throw new RuntimeException('Creating the folder did not work - ' . $e->getMessage());
-        }
+        throw new NotSupportedException('Creating a folder is currently not supported.', 1753699444);
     }
 
     /**
@@ -870,7 +852,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function renameFolder($folderIdentifier, $newName)
     {
-        throw new NotSupportedException('Renaming a folder is currently not supported.', 1626963089);
+        throw new NotSupportedException('This driver does not support this operation yet.', 1626963089);
     }
 
     /**
@@ -882,25 +864,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function deleteFolder($folderIdentifier, $deleteRecursively = false)
     {
-        $request = new DeleteFolderOrAlbumRequest();
-        [
-            'scheme' => $scheme,
-            'identifier' => $identifier
-        ] = CantoUtility::splitCombinedIdentifier($folderIdentifier);
-        $request->addFolder($identifier, $scheme);
-        try {
-            return $this->cantoRepository->getClient()->libraryTree()->deleteFolderOrAlbum($request)->isSuccessful();
-        } catch (\Exception $e) {
-            if ($e->getPrevious() instanceof GuzzleException) {
-                // replace with logger
-                debug([
-                    $request,
-                    $e->getPrevious()->getMessage()
-                ]);
-            }
-        }
-        CantoUtility::flushCache($this->cantoRepository);
-        return false;
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
 
     /**
@@ -915,55 +879,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param bool $removeOriginal if set the original file will be removed
      *                                after successful operation
      * @return string the identifier of the new file
+     * @throws NotSupportedException
      */
     public function addFile($localFilePath, $targetFolderIdentifier, $newFileName = '', $removeOriginal = true)
     {
-        $uploadSettingsRequest = new GetUploadSettingRequest(false);
-        $response = $this->cantoRepository->getClient()->upload()->getUploadSetting($uploadSettingsRequest);
-        $request = new UploadFileRequest(
-            $localFilePath,
-            $response,
-        );
-        $request->setScheme('image');
-        if (CantoUtility::getSchemeFromCombinedIdentifier($targetFolderIdentifier) === 'folder') {
-            throw new \Exception('Files need to be within an album, not a folder');
-        }
-        $request->setAlbumId(CantoUtility::getIdFromCombinedIdentifier($targetFolderIdentifier));
-        $request->setFileName($newFileName);
-        try {
-            $this->cantoRepository->getClient()->upload()->uploadFile($request);
-        } catch (NotAuthorizedException $e) {
-            $this->sendFlashMessageToUser('Not Authorized', $e->getMessage(), FlashMessage::ERROR);
-            throw $e;
-        } catch (InvalidResponseException $e) {
-            $this->sendFlashMessageToUser('Invalid Response', $e->getMessage(), FlashMessage::ERROR);
-            throw $e;
-        } catch (\JsonException $e) {
-            $this->sendFlashMessageToUser('JSON Exception', $e->getMessage(), FlashMessage::ERROR);
-            throw $e;
-        }
-        $id = '';
-        $count = 0;
-        while ($id === '') {
-            $status = $this->cantoRepository->getClient()->upload()->queryUploadStatus(new QueryUploadStatusRequest());
-            // We need to wait for AWS to process the image, only then will we be able to show, that the file has been uploaded successfully and display it in the list.
-            // The file though has already been uploaded at this point, it just is not yet present in canto
-            sleep(2);
-            foreach ($status->getStatusItems() as $item) {
-                if ($item->name === $newFileName && $item->status === Status::STATUS_DONE) {
-                    $id = CantoUtility::buildCombinedIdentifier($item->scheme, $item->id);
-                }
-            }
-            if (++$count > 15) {
-                $this->sendFlashMessageToUser('Timeout', 'File not fully processed. Please reload', FlashMessage::WARNING);
-                return '';
-            }
-        }
-        if ($id && $removeOriginal) {
-            unlink($localFilePath);
-        }
-        CantoUtility::flushCache($this->cantoRepository);
-        return $id;
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
 
     /**
@@ -972,14 +892,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $fileName
      * @param string $parentFolderIdentifier
      * @return string
+     * @throws NotSupportedException
      */
-    public function createFile($fileName, $parentFolderIdentifier)
+    public function createFile($fileName, $parentFolderIdentifier):string
     {
-        $path = '/tmp/' . $fileName;
-        touch($path);
-        $identifier = $this->addFile($path, $parentFolderIdentifier, $fileName);
-        CantoUtility::flushCache($this->cantoRepository);
-        return $identifier;
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699458);
     }
 
     /**
@@ -991,10 +908,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $targetFolderIdentifier
      * @param string $fileName
      * @return string the Identifier of the new file
+     * @throws NotSupportedException
      */
-    public function copyFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $fileName)
+    public function copyFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $fileName):string
     {
-        throw new NotSupportedException('This driver does not support this operation yet.', 1626963232);
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699462);
     }
 
     /**
@@ -1003,25 +921,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $fileIdentifier
      * @param string $newName The target path (including the file name!)
      * @return string The identifier of the file after renaming
+     * @throws NotSupportedException
      */
-    public function renameFile($fileIdentifier, $newName)
+    public function renameFile($fileIdentifier, $newName):string
     {
-        [
-            'scheme' => $scheme,
-            'identifier' => $identifier
-        ] = CantoUtility::splitCombinedIdentifier($fileIdentifier);
-        $request = new RenameContentRequest($scheme, $identifier, $newName);
-        try {
-            $this->cantoRepository->getClient()->asset()->renameContent($request);
-            CantoUtility::flushCache($this->cantoRepository);
-        } catch (InvalidResponseException $e) {
-            // replace with logger
-            debug([
-                $request,
-                $e->getPrevious()->getMessage()
-            ]);
-        }
-        return $fileIdentifier;
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699466);
     }
 
     /**
@@ -1031,7 +935,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $localFilePath
      * @return bool TRUE if the operation succeeded
      */
-    public function replaceFile($fileIdentifier, $localFilePath)
+    public function replaceFile($fileIdentifier, $localFilePath):string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963248);
     }
@@ -1043,26 +947,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      *
      * @param string $fileIdentifier
      * @return bool TRUE if deleting the file succeeded
+     * @throws NotSupportedException
      */
-    public function deleteFile($fileIdentifier)
+    public function deleteFile($fileIdentifier):bool
     {
-        [
-            'scheme' => $scheme,
-            'identifier' => $identifier
-        ] = CantoUtility::splitCombinedIdentifier($fileIdentifier);
-        $request = new BatchDeleteContentRequest();
-        $request->addContent($scheme, $identifier);
-        try {
-            $this->cantoRepository->getClient()->asset()->batchDeleteContent($request);
-        } catch (InvalidResponseException $e) {
-            // replace with logger
-            debug([
-                $request,
-                $e->getPrevious()->getMessage()
-            ]);
-        }
-        CantoUtility::flushCache($this->cantoRepository);
-        return true;
+        throw new NotSupportedException('This driver does not support this operation yet.', 1753699484);
     }
 
     /**
@@ -1074,8 +963,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $targetFolderIdentifier
      * @param string $newFileName
      * @return string
+     * @throws NotSupportedException
      */
-    public function moveFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $newFileName)
+    public function moveFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $newFileName):string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963285);
     }
@@ -1087,8 +977,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $targetFolderIdentifier
      * @param string $newFolderName
      * @return array All files which are affected, map of old => new file identifiers
+     * @throws NotSupportedException
      */
-    public function moveFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName)
+    public function moveFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName):array
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963299);
     }
@@ -1100,8 +991,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $targetFolderIdentifier
      * @param string $newFolderName
      * @return bool
+     * @throws NotSupportedException
      */
-    public function copyFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName)
+    public function copyFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName):bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963313);
     }
@@ -1112,8 +1004,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $fileIdentifier
      * @param string $contents
      * @return int The number of bytes written to the file
+     * @throws NotSupportedException
      */
-    public function setFileContents($fileIdentifier, $contents)
+    public function setFileContents($fileIdentifier, $contents):int
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963332);
     }
