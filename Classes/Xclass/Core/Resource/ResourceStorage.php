@@ -36,6 +36,7 @@ class ResourceStorage extends CoreResourceStorage
 
     public function checkCantoFileActionPermission($action, FileInterface $file)
     {
+        // ToDo: Implement custom check for Canto files
         //$isProcessedFile = $file instanceof ProcessedFile;
         // Check 1: Allow editing meta data of a file if it is in mount boundaries of a writable file mount
         /*if ($action === 'editMeta') {
@@ -50,13 +51,15 @@ class ResourceStorage extends CoreResourceStorage
             return false;
         }
         $isReadCheck = false;
-        if (in_array($action, ['read', 'copy', 'move', 'replace'], true)) {
+        if (in_array($action, ['read', 'copy'], true)) {
             $isReadCheck = true;
         }
         $isWriteCheck = false;
         if (in_array($action, ['add', 'write', 'move', 'rename', 'replace', 'delete', 'editMeta'], true)) {
             $isWriteCheck = true;
         }
+
+        // ToDo: Implement custom check for Canto files
         // Check 4: Does the user have the right to perform the action?
         // (= is he within the file mount borders)
         /*if (!$this->isWithinFileMountBoundaries($file, $isWriteCheck)) {
