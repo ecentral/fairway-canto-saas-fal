@@ -7,25 +7,8 @@
  * LICENSE file that was distributed with this source code.
  */
 
-$GLOBALS['SiteConfiguration']['site']['columns']['canto_enabled_asset_picker'] = [
-    'label' => 'Enable canto asset picker',
-    'onChange' => 'reload',
-    'config' => [
-        'type' => 'check',
-        'renderType' => 'checkboxToggle',
-        'default' => 0,
-        'items' => [
-            [
-                0 => '',
-                1 => ''
-            ]
-        ]
-    ],
-];
-
 $GLOBALS['SiteConfiguration']['site']['columns']['canto_asset_picker_storage'] = [
     'label' => 'Default storage to use',
-    'displayCond' => 'FIELD:canto_enabled_asset_picker:=:1',
     'config' => [
         'type' => 'select',
         'renderType' => 'selectSingle',
@@ -56,4 +39,4 @@ $GLOBALS['SiteConfiguration']['site']['columns']['canto_mdc_enabled'] = [
 ];
 
 $GLOBALS['SiteConfiguration']['site']['types']['0']['showitem']
-    .= ',--div--;Canto,canto_enabled_asset_picker,canto_asset_picker_storage';
+    .= ',--div--;Canto,canto_asset_picker_storage';
