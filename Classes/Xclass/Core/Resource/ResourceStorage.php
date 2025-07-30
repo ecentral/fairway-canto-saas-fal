@@ -9,14 +9,48 @@
 
 namespace Fairway\CantoSaasFal\Xclass\Core\Resource;
 
+use Fairway\CantoSaasFal\Utility\StorageConfiguration;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Folder;
-use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ResourceStorage as CoreResourceStorage;
+use TYPO3\CMS\Core\Service\FlexFormService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class ResourceStorage extends CoreResourceStorage
 {
+    protected $storageConfiguration;
+    public function __construct(DriverInterface $driver, array $storageRecord, ?EventDispatcherInterface $eventDispatcher = null)
+    {
+        //Manipulate resourceStorage configuration
+
+        //Append default value for storage and metadata
+        if (is_array($storageRecord['configuration'] ?? null)) {
+            $this->configuration = $storageRecord['configuration'];
+        } elseif (!empty($storageRecord['configuration'] ?? '')) {
+            $this->configuration = GeneralUtility::makeInstance(FlexFormService::class)->convertFlexFormContentToArray($storageRecord['configuration']);
+        } else {
+            $this->configuration = [];
+        }
+        $this->storageConfiguration = GeneralUtility::makeInstance(StorageConfiguration::class, $this->configuration);
+
+        $this->setDefaultConfiguration();
+        parent::__construct($driver, $storageRecord, $eventDispatcher);
+    }
+
+    private function setDefaultConfiguration()
+    {
+        $this->configuration['rootFolderScheme'] = $this->storageConfiguration->getRootFolderScheme();
+        $this->configuration['rootFolder'] = $this->storageConfiguration->getRootFolder();
+        $this->configuration['scope'] = $this->storageConfiguration->getScope();
+        $this->configuration['masterImageSize'] = $this->storageConfiguration->getMasterImageSize();
+
+        $this->configuration['metadataMapping'] = $this->storageConfiguration->getMetadataMapping();
+        $this->configuration['categoryMapping'] = $this->storageConfiguration->getCategoryMapping();
+        $this->configuration['metadataExportMapping'] = $this->storageConfiguration->getMetadataExportMapping();
+    }
 
     public function checkFileActionPermission($action, $file): bool
     {
