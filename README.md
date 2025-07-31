@@ -1,6 +1,17 @@
 
 # Canto SaaS FAL
 
+## Known Issue
+
+### Canto User and Group Permissions
+
+#### I don't have permissions with normal backend users and groups that have integrated a Canto file mount in the backend on the FileTree.
+
+> Issue: It must be ensured that the user or group is allowed to read or write to the local file mount. To do this, the user or group must be assigned the local file mount in addition to the Canto file mount.
+>
+> In addition, it must be ensured that the same processing folder is configured in Canto Storage and Local Storage. For example: 1:/_processed
+> 1 stands for the ID of the local storage and _processed stands for the folder in which generated images are stored for the backend and frontend.
+
 ## Asset Picker
 
 ### Configuration
