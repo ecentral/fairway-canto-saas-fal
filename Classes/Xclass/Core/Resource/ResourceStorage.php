@@ -47,6 +47,9 @@ class ResourceStorage extends CoreResourceStorage
         $this->configuration['scope'] = $this->storageConfiguration->getScope();
         $this->configuration['masterImageSize'] = $this->storageConfiguration->getMasterImageSize();
 
+        $this->configuration['mdcDomainName'] = $this->storageConfiguration->getMdcDomainName();
+        $this->configuration['mdcAwsAccountId'] = $this->storageConfiguration->getMdcAwsAccountId();
+
         $this->configuration['metadataMapping'] = $this->storageConfiguration->getMetadataMapping();
         $this->configuration['categoryMapping'] = $this->storageConfiguration->getCategoryMapping();
         $this->configuration['metadataExportMapping'] = $this->storageConfiguration->getMetadataExportMapping();

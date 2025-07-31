@@ -43,6 +43,17 @@ class StorageConfiguration
         return $this->configuration['masterImageSize'] ?? 2048;
     }
 
+    public function getMdcDomainName()
+    {
+        return $this->configuration['mdcDomainName'] ?? '';
+
+    }
+
+    public function getMdcAwsAccountId()
+    {
+        return $this->configuration['mdcAwsAccountId'] ?? '';
+    }
+
     public function getMetadataMapping()
     {
         return $this->configuration['metadataMapping'] ?? '{}';
