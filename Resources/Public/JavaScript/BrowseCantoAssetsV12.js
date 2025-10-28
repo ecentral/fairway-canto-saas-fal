@@ -102,6 +102,7 @@ class BrowseCantoAssets {
     if (scheme === 'album') {
       window.location.href = window.location.pathname +
         '?albumId=' + id +
+        '&page=1' +
         '&' + window.location.search.substring(1).replace(/&?albumId=[^&]*/, '');
     } else {
       const folderToggle = element.parentElement.querySelector(Selectors.folderToggle);
