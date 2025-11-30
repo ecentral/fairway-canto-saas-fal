@@ -15,6 +15,7 @@ use Fairway\CantoSaasFal\Resource\CantoClientFactory;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\ElementBrowser\AbstractElementBrowser;
 use TYPO3\CMS\Backend\ElementBrowser\ElementBrowserInterface;
 use TYPO3\CMS\Backend\Tree\View\LinkParameterProviderInterface;
@@ -31,11 +32,12 @@ final class CantoAssetBrowser extends AbstractElementBrowser implements ElementB
     protected string $identifier = self::IDENTIFIER;
 
     /**
+     * @param ServerRequestInterface $request
      * @throws NoCantoStorageException
      */
-    protected function initialize(): void
+    protected function initialize(ServerRequestInterface $request): void
     {
-        parent::initialize();
+        parent::initialize($request);
 
         $this->initializeStorage();
         $this->pageRenderer->loadJavaScriptModule('@fairway/canto-saas-fal/BrowseCantoAssetsV12.js');
