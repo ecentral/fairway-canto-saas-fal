@@ -49,6 +49,12 @@ final class BeforeFileProcessingEventListener
         }
 
         $url = $this->mdcUrlGenerator->generateMdcUrl($processedFile->getOriginalFile(), $configuration, true);
+
+        $processedFile->setName($processedFile->getOriginalFile()->getName());
+
+        if ($processedFile->isNew() || $processedFile->getUid() === 0) {
+            $this->processedFileRepository->add($processedFile);
+        }
         $properties = $processedFile->getProperties() ?? [];
         $properties = array_merge($properties, $this->mdcUrlGenerator->resolveImageWidthHeight(
             $processedFile->getOriginalFile(),
@@ -57,7 +63,26 @@ final class BeforeFileProcessingEventListener
         $properties['processing_url'] = $url;
         $processedFile->updateProperties($properties);
         $processedFile->setIdentifier(CantoUtility::identifierToProcessedIdentifier($identifier));
+
         if (empty($processedFile->getName())) {
+            $processedFile->setName($processedFile->getOriginalFile()->getName());
+        }
+        try {
+            $tempDir = Environment::getVarPath() . '/transient/';
+            if (!is_dir($tempDir)) {
+                GeneralUtility::mkdir_deep($tempDir);
+            }
+
+            $tempFile = $tempDir . 'canto_' . md5($url) . '.' . $processedFile->getExtension();
+
+            $content = GeneralUtility::getUrl($url);
+            if ($content !== false) {
+                GeneralUtility::writeFile($tempFile, $content);
+
+                $properties['local_temp_file'] = $tempFile;
+                $processedFile->updateProperties($properties);
+            }
+        } catch (\Throwable $e) {
             $processedFile->setName($processedFile->getOriginalFile()->getName());
         }
         $event->setProcessedFile($processedFile);

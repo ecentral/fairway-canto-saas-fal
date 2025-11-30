@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Metadata;
 
+use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\RootLevelRestriction;
@@ -34,15 +35,15 @@ class MetadataRepository extends Typo3MetaDataRepository
             ->where(
                 $queryBuilder->expr()->eq(
                     'file',
-                    $queryBuilder->createNamedParameter($uid, \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)
                 ),
                 $queryBuilder->expr()->eq(
                     'sys_language_uid',
                     $queryBuilder->createNamedParameter($languageUid, Connection::PARAM_INT)
                 )
             )
-            ->execute()
-            ->fetch();
+            ->executeQuery()
+            ->fetchAssociative();
 
         if (empty($record)) {
             return [];
@@ -51,6 +52,9 @@ class MetadataRepository extends Typo3MetaDataRepository
         return $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$record['uid'], $record))->getRecord();
     }
 
+    /**
+     * @throws Exception
+     */
     public function findAllByFileUid(int $uid): array
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($this->tableName);
@@ -64,15 +68,15 @@ class MetadataRepository extends Typo3MetaDataRepository
             ->where(
                 $queryBuilder->expr()->eq(
                     'file',
-                    $queryBuilder->createNamedParameter($uid, \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)
                 ),
             )
             ->orderBy('sys_language_uid')
-            ->execute();
+            ->executeQuery();
 
         $records = [];
 
-        while ($row = $statement->fetch()) {
+        while ($row = $statement->fetchAssociative()) {
             $records[(int)$row['uid']] = $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$row['uid'], $row))->getRecord();
         }
 

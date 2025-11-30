@@ -7,7 +7,18 @@ services:
   Fairway\CantoSaasFal\:
     resource: '../Classes/*'
 
+  Fairway\CantoSaasFal\Domain\Repository\FileRepository:
+    public: true
+    arguments:
+      - '@TYPO3\CMS\Core\Resource\ResourceFactory'
+
   Fairway\CantoSaasFal\Browser\CantoAssetBrowser:
+    shared: false
+    public: true
+    tags:
+      - name: recordlist.elementbrowser
+
+  Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12:
     shared: false
     public: true
     tags:
@@ -18,6 +29,12 @@ services:
     public: true
     tags:
       - name: recordlist.elementbrowser
+
+  Fairway\CantoSaasFal\Form\Container\FileControlContainer:
+    tags:
+      - name: formEngine.node
+        identifier: 'filesControl'
+        priority: 100
 
   Fairway\CantoSaasFal\Hooks\DataHandlerHooks:
     public: true
@@ -167,7 +184,6 @@ services:
         identifier: 'synchronizeFileMetaDataTranslationsAfterUpdate'
         method: 'afterFileMetaDataUpdated'
         event: TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataUpdatedEvent
-
 
   cache.canto_folder:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface

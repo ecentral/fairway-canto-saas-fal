@@ -11,11 +11,17 @@ use TYPO3\CMS\Core\Resource\Index\ExtractorRegistry;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+$currentTypo3MajorVersion = \TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion();
 // Register new fal driver
+$flexFormDS = 'FILE:EXT:canto_saas_fal/Configuration/FlexForm/CantoDriverV10AndV11.xml';
+if ($currentTypo3MajorVersion >= 12) {
+    //In this Version we remove the TCEForms from flexfrom xml
+    $flexFormDS = 'FILE:EXT:canto_saas_fal/Configuration/FlexForm/CantoDriver.xml';
+}
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['registeredDrivers'][\Fairway\CantoSaasFal\Resource\Driver\CantoDriver::DRIVER_NAME] = [
     'class' => \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class,
     'shortName' => \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::DRIVER_NAME,
-    'flexFormDS' => 'FILE:EXT:canto_saas_fal/Configuration/FlexForm/CantoDriver.xml',
+    'flexFormDS' => $flexFormDS,
     'label' => 'Canto DAM',
 ];
 
@@ -23,8 +29,8 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['registeredDrivers'][\Fairway\CantoSaa
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['processors']['CantoPreviewProcessor'] = [
     'className' => \Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessor::class,
     'before' => [
-        'SvgImageProcessor'
-    ]
+        'SvgImageProcessor',
+    ],
 ];
 
 ExtensionManagementUtility::addTypoScript(
@@ -54,26 +60,45 @@ $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['proc
     = \Fairway\CantoSaasFal\Hooks\DataHandlerHooks::class;
 
 // Override Inline node type to add canto asset button.
-if (\TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion() < 12) {
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
+    'nodeName' => 'inline',
+    'priority' => 100,
+    'class' => \Fairway\CantoSaasFal\Form\Container\InlineControlContainer::class,
+];
+
+if ($currentTypo3MajorVersion < 12) {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
         'nodeName' => 'inline',
         'priority' => 100,
         'class' => \Fairway\CantoSaasFal\Form\Container\InlineControlContainer::class,
-    ];//
-} else {
+    ];
+} elseif ($currentTypo3MajorVersion < 13) {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
         'nodeName' => \TYPO3\CMS\Backend\Form\Container\FilesControlContainer::NODE_TYPE_IDENTIFIER,
         'priority' => 100,
         'class' => \Fairway\CantoSaasFal\Form\Container\FileControlContainer::class,
     ];
+} else {
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Backend\Form\Container\FilesControlContainer::class] = [
+        'className' => Fairway\CantoSaasFal\Form\Container\FileControlContainer::class,
+    ];
 }
 
+if ($currentTypo3MajorVersion < 13) {
+    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
+        = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12::class;
+}
+if ($currentTypo3MajorVersion >= 12) {
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
     = \Fairway\CantoSaasFal\Browser\CantoAssetBrowser::class;
-
+}
 $extractorRegistry = GeneralUtility::makeInstance(ExtractorRegistry::class);
 $extractorRegistry->registerExtractionService(\Fairway\CantoSaasFal\Resource\Metadata\Extractor::class);
 unset($extractorRegistry);
+
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Core\Resource\ProcessedFile::class] = [
+    'className' => Fairway\CantoSaasFal\Xclass\ProcessedFile::class,
+];
 
 // Register files and folder information cache
 if (!is_array($GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['canto_saas_fal_folder'] ?? null)) {
@@ -137,8 +162,17 @@ $signalSlotDispatcher->connect(
  * Only for TYPO3 11+10
  * Ignored in V12 service.yaml
 */
-$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto'] = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV11AndV10::class;
+if ($currentTypo3MajorVersion >= 10 &&
+    $currentTypo3MajorVersion < 13) {
+    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto'] = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV11AndV10::class;
+}
 
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\TYPO3\CMS\Core\Resource\Security\FileMetadataPermissionsAspect::class] = [
+    'className' => \Fairway\CantoSaasFal\Xclass\Resource\Security\FileMetadataPermissionsAspect::class,
+];
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\TYPO3\CMS\Core\Resource\File::class] = [
+    'className' => \Fairway\CantoSaasFal\Xclass\Core\Resource\File::class,
+];
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Core\Resource\ResourceStorage::class] = [
     'className' => Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorage::class,
 ];

@@ -53,7 +53,7 @@ final class MigrateFileIdentifiersToNewFormat extends Command
             $statement = $builder->select('uid', 'identifier')
                 ->from('sys_file')
                 ->where($builder->expr()->eq('storage', $uid))
-                ->execute();
+                ->executeQuery();
 
             if (method_exists($statement, 'fetchAllAssociative')) {
                 $result = $statement->fetchAllAssociative();
@@ -74,7 +74,7 @@ final class MigrateFileIdentifiersToNewFormat extends Command
                     ->set('identifier_hash', $storage->hashFileIdentifier($newIdentifier))
                     ->set('sha1', $storage->hashFileByIdentifier($newIdentifier, 'sha1'))
                     ->where($builder->expr()->eq('uid', $item['uid']))
-                    ->execute();
+                    ->executeQuery();
             }
         }
         return self::SUCCESS;

@@ -80,7 +80,10 @@ final class SiteConfigurationResolver
 
     private function getTypo3Request(): ?ServerRequest
     {
-        return $GLOBALS['TYPO3_REQUEST'];
+        if (isset($GLOBALS['TYPO3_REQUEST']) && $GLOBALS['TYPO3_REQUEST'] instanceof ServerRequest) {
+            return $GLOBALS['TYPO3_REQUEST'];
+        }
+        return null;
     }
 
     private function getSiteFinder(): SiteFinder

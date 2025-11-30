@@ -43,7 +43,7 @@ final class Exporter
             ->select('file')
             ->from('sys_file_metadata')
             ->where('uid = ' . $uid)
-            ->execute();
+            ->executeQuery();
 
         if (method_exists($result, 'fetchAssociative')) {
             $fileUid = $result->fetchAssociative()['file'] ?? null;
