@@ -22,6 +22,7 @@ php-cs-fixer:
   before_script:
     - composer config bearer.packages.ecentral.dev "${PACKAGES_TOKEN}"
     - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
+    - composer config secure-http false
     - mkdir -p .composer/cache
     - COMPOSER_CACHE_DIR=.composer/cache composer install
   script:
@@ -37,6 +38,7 @@ phpstan-v11:
   before_script:
     - composer config bearer.packages.ecentral.dev "${PACKAGES_TOKEN}"
     - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
+    - composer config secure-http false
     - mkdir -p .composer/cache
     - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-core:^12.4
     - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-filemetadata:^12.4
