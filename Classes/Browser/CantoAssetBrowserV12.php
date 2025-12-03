@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Browser;
 
 use Fairway\CantoSaasFal\Resource\CantoClientFactory;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Backend\ElementBrowser\AbstractElementBrowser;
 use TYPO3\CMS\Backend\ElementBrowser\ElementBrowserInterface;
 use TYPO3\CMS\Backend\Tree\View\LinkParameterProviderInterface;
@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Core\View\FluidViewAdapter;
 
 if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<')) {
+
     final class CantoAssetBrowserV12 extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
     {
         protected ResourceStorage $storage;
@@ -58,7 +59,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
         public function render(): string
         {
             $templateView = $this->view;
-            $templateView = (fn($templateView): FluidViewAdapter => $templateView)($templateView);
+            $templateView = (fn ($templateView): FluidViewAdapter => $templateView)($templateView);
 
             $contentOnly = (bool)($this->getRequest()->getQueryParams()['contentOnly'] ?? false);
             $this->pageRenderer->setTitle($this->getLanguageService()->sL('LLL:EXT:canto_saas_fal/Resources/Private/Language/locallang_be.xlf:canto_asset_browser.title'));
@@ -171,7 +172,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
         protected function findStorageById(int $storageId): ResourceStorage
         {
             $storage = $this->getStorageRepository()->findByUid($storageId);
-            if ($storage === null || $storage->getDriverType() !== CantoDriver::DRIVER_NAME) {
+            if ($storage === null || $storage->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME) {
                 throw new NoCantoStorageException('Invalid canto storage given.', 1628164687);
             }
             return $storage;

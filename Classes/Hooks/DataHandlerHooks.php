@@ -11,8 +11,8 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Hooks;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Registry;
@@ -45,7 +45,7 @@ class DataHandlerHooks
         foreach ($dataHandler->datamap ?? [] as $table => $data) {
             if ($table === 'sys_file_storage') {
                 foreach ($data as $uid => $values) {
-                    if (($values['driver'] ?? '') === CantoDriver::DRIVER_NAME) {
+                    if (($values['driver'] ?? '') === DriverUtility::getDriver()::DRIVER_NAME) {
                         $tag = sprintf('canto_storage_%s', $uid);
                         $this->cantoFileCache->flushByTag($tag);
                         $this->cantoFolderCache->flushByTag($tag);

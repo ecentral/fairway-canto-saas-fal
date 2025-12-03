@@ -35,7 +35,6 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
-use TYPO3\CMS\Core\Resource\Capabilities;
 
 class CantoDriver extends AbstractDriver implements StreamableDriverInterface
 {
@@ -58,9 +57,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     public function __construct(array $configuration = [])
     {
         parent::__construct($configuration);
-        $this->capabilities = new Capabilities(
-            Capabilities::CAPABILITY_BROWSABLE | Capabilities::CAPABILITY_WRITABLE
-        );
+
         $this->rootFolderIdentifier = $this->buildRootFolderIdentifier();
 
         $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
@@ -91,10 +88,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $this->mdcUrlGenerator = GeneralUtility::makeInstance(MdcUrlGenerator::class);
     }
 
-    /**
-     * @param int $capabilities
-     */
-    public function mergeConfigurationCapabilities(Capabilities $capabilities): Capabilities
+    public function mergeConfigurationCapabilities($capabilities): \TYPO3\CMS\Core\Resource\Capabilities
     {
         $this->capabilities = $capabilities;
         return $this->capabilities;
@@ -842,7 +836,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return array A map of old to new file identifiers of all affected resources
      * @throws NotSupportedException
      */
-    public function renameFolder(string $folderIdentifier, string $newName): array
+    public function renameFolder($folderIdentifier, $newName): array
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963089);
     }
@@ -855,7 +849,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return bool
      * @throws NotSupportedException
      */
-    public function deleteFolder(string $folderIdentifier, bool $deleteRecursively = false): bool
+    public function deleteFolder($folderIdentifier, $deleteRecursively = false): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
@@ -874,7 +868,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string the identifier of the new file
      * @throws NotSupportedException
      */
-    public function addFile(string $localFilePath, string $targetFolderIdentifier, string $newFileName = '', bool $removeOriginal = true): string
+    public function addFile($localFilePath, $targetFolderIdentifier, $newFileName = '', $removeOriginal = true): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
@@ -887,7 +881,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string
      * @throws NotSupportedException
      */
-    public function createFile(string $fileName, string $parentFolderIdentifier): string
+    public function createFile($fileName, $parentFolderIdentifier): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699458);
     }
@@ -903,7 +897,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string the Identifier of the new file
      * @throws NotSupportedException
      */
-    public function copyFileWithinStorage(string $fileIdentifier, string $targetFolderIdentifier, string $fileName): string
+    public function copyFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $fileName): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699462);
     }
@@ -916,7 +910,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string The identifier of the file after renaming
      * @throws NotSupportedException
      */
-    public function renameFile(string $fileIdentifier, string $newName): string
+    public function renameFile($fileIdentifier, $newName): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699466);
     }
@@ -928,7 +922,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $localFilePath
      * @return bool TRUE if the operation succeeded
      */
-    public function replaceFile(string $fileIdentifier, string $localFilePath): bool
+    public function replaceFile($fileIdentifier, $localFilePath): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963248);
     }
@@ -942,7 +936,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return bool TRUE if deleting the file succeeded
      * @throws NotSupportedException
      */
-    public function deleteFile(string $fileIdentifier): bool
+    public function deleteFile($fileIdentifier): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699484);
     }
@@ -958,7 +952,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string
      * @throws NotSupportedException
      */
-    public function moveFileWithinStorage(string $fileIdentifier, string $targetFolderIdentifier, string $newFileName): string
+    public function moveFileWithinStorage($fileIdentifier, $targetFolderIdentifier, $newFileName): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963285);
     }
@@ -972,7 +966,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return array All files which are affected, map of old => new file identifiers
      * @throws NotSupportedException
      */
-    public function moveFolderWithinStorage(string $sourceFolderIdentifier, string $targetFolderIdentifier, $newFolderName): array
+    public function moveFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName): array
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963299);
     }
@@ -986,7 +980,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return bool
      * @throws NotSupportedException
      */
-    public function copyFolderWithinStorage(string $sourceFolderIdentifier, string $targetFolderIdentifier, string $newFolderName): bool
+    public function copyFolderWithinStorage($sourceFolderIdentifier, $targetFolderIdentifier, $newFolderName): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963313);
     }
@@ -999,7 +993,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return int The number of bytes written to the file
      * @throws NotSupportedException
      */
-    public function setFileContents(string $fileIdentifier, string $contents): int
+    public function setFileContents($fileIdentifier, $contents): int
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963332);
     }
@@ -1018,9 +1012,42 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $messageQueue->addMessage($message);
     }
 
-
-    public function sanitizeFileName(string $fileName, string $charset = ''): string
+    public function sanitizeFileName($fileName, $charset = ''): string
     {
-        throw new NotSupportedException('This driver does not support this operation yet.', 1626963334);
+        // Determine charset (default: UTF-8)
+        $encoding = $charset !== '' ? $charset : 'UTF-8';
+
+        // Split filename into base name + extension
+        $extension = PathUtility::pathinfo($fileName, PATHINFO_EXTENSION) ?? '';
+        $baseName = PathUtility::pathinfo($fileName, PATHINFO_FILENAME) ?? $fileName;
+
+        // Optional: transliterate to ASCII (ä -> ae, ß -> ss, etc.)
+        if (function_exists('iconv')) {
+            $transliterated = @iconv($encoding, 'ASCII//TRANSLIT//IGNORE', $baseName);
+            if ($transliterated !== false) {
+                $baseName = $transliterated;
+            }
+        }
+
+        // Replace anything not in [\.a-zA-Z0-9_-] with _
+        $baseName = (string)preg_replace('/[^.a-zA-Z0-9_-]/', '_', $baseName);
+
+        // Reduce consecutive underscores (optional, but nicer)
+        $baseName = (string)preg_replace('/_+/', '_', $baseName);
+
+        // Remove leading/trailing dots and underscores
+        $baseName = trim($baseName, '._');
+
+        // If nothing reasonable remains, fallback
+        if ($baseName === '') {
+            $baseName = 'file';
+        }
+
+        // Re-append extension (if present)
+        if ($extension !== '') {
+            return $baseName . '.' . $extension;
+        }
+        return $baseName;
     }
+
 }

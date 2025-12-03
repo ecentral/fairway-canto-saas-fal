@@ -11,13 +11,13 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class BeforeFileProcessingEventListener
 {
@@ -34,9 +34,17 @@ final class BeforeFileProcessingEventListener
 
     public function __invoke(BeforeFileProcessingEvent $event)
     {
-        if (!($event->getDriver() instanceof CantoDriver)) {
+
+        $currentTypo3MajorVersion = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion();
+
+        $driverClass = $currentTypo3MajorVersion < 13
+            ? \Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12::class
+            : \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class;
+
+        if (!($event->getDriver() instanceof $driverClass)) {
             return;
         }
+
         $processedFile = $event->getProcessedFile();
 
         $identifier = $processedFile->getOriginalFile()->getIdentifier();

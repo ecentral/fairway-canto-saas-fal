@@ -11,8 +11,6 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Utility;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
-
 class StorageConfiguration
 {
     protected $configuration;
@@ -29,7 +27,7 @@ class StorageConfiguration
 
     public function getRootFolder()
     {
-        return $this->configuration['rootFolder'] ?? CantoDriver::ROOT_FOLDER;
+        return $this->configuration['rootFolder'] ?? DriverUtility::getDriver()::ROOT_FOLDER;
     }
 
     public function getScope()

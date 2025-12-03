@@ -24,6 +24,7 @@ php-cs-fixer:
     - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
     - composer config secure-http false
     - mkdir -p .composer/cache
+    - rm -rf .composer/cache/*
     - COMPOSER_CACHE_DIR=.composer/cache composer install
   script:
     - composer phpcsfixer

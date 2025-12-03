@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Resource\Metadata\MetadataRepository;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataCreatedEvent;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataUpdatedEvent;
@@ -54,7 +54,7 @@ final class SyncMetaDataTranslationsEventListener
     protected function synchronizeMetaData(int $fileUid, int $metaDataUid): void
     {
         $file = $this->resourceFactory->getFileObject($fileUid);
-        if (!$file instanceof File || $file->getStorage()->getDriverType() != CantoDriver::DRIVER_NAME) {
+        if (!$file instanceof File || $file->getStorage()->getDriverType() != DriverUtility::getDriver()::DRIVER_NAME) {
             return;
         }
 

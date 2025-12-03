@@ -11,10 +11,10 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Processing;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\Processing\ProcessorInterface;
 use TYPO3\CMS\Core\Resource\Processing\TaskInterface;
 
@@ -35,7 +35,7 @@ final class CantoMdcProcessor implements ProcessorInterface
      */
     public function canProcessTask(TaskInterface $task)
     {
-        if ($task->getSourceFile()->getStorage()->getDriverType() === CantoDriver::DRIVER_NAME) {
+        if ($task->getSourceFile()->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             $identifier = $task->getTargetFile()->getIdentifier();
             if (CantoUtility::isMdcActivated($task->getSourceFile()->getStorage()->getConfiguration())) {
                 return true;

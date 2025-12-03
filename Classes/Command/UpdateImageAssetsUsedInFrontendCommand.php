@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Command;
 
 use Fairway\CantoSaasFal\Domain\Repository\FileReferenceRepository;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -71,7 +71,7 @@ EOF
             //Check file references
             $fileReference = $fileReferenceRepositry->getFileReferenzesByFileUid($file->getUid());
 
-            if ($file->getStorage()->getDriverType() !== CantoDriver::DRIVER_NAME || count($fileReference) == 0) {
+            if ($file->getStorage()->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME || count($fileReference) == 0) {
                 continue;
             }
             //We delete only referenced files

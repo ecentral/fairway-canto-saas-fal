@@ -12,10 +12,10 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\Metadata;
 
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\AfterMetaDataExtractionEvent;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use JsonException;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -59,7 +59,7 @@ class Extractor implements ExtractorInterface
 
     public function canProcess(File $file): bool
     {
-        return $file->getStorage()->getDriverType() === CantoDriver::DRIVER_NAME;
+        return $file->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME;
     }
 
     /**

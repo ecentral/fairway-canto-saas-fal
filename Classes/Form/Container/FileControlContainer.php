@@ -22,11 +22,10 @@ use TYPO3\CMS\Core\Resource\OnlineMedia\Helpers\OnlineMediaHelperRegistry;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-
 final class FileControlContainer extends FilesControlContainerCore
 {
     // Inject InlineStackProcessor
-    private InlineStackProcessor $inlineStackProcessor;
+    protected InlineStackProcessor $inlineStackProcessor;
 
     public function __construct(
         IconFactory $iconFactory,
