@@ -14,8 +14,8 @@ $EM_CONF['canto_saas_fal'] = [
     'version' => '1.2.0',
     'constraints' => [
         'depends' => [
-            'typo3' => '10.4.0-11.5.99',
-            'filemetadata' => '10.4.0-11.5.99',
+            'typo3' => '10.4.0-13.4.99',
+            'filemetadata' => '10.4.0-13.4.99',
         ],
     ],
     'state' => 'stable',

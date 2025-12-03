@@ -7,6 +7,8 @@
  * LICENSE file that was distributed with this source code.
  */
 
+use Fairway\CantoSaasFal\Utility\DriverUtility;
+
 $GLOBALS['SiteConfiguration']['site']['columns']['canto_asset_picker_storage'] = [
     'label' => 'Default storage to use',
     'config' => [
@@ -17,7 +19,7 @@ $GLOBALS['SiteConfiguration']['site']['columns']['canto_asset_picker_storage'] =
         ],
         'foreign_table' => 'sys_file_storage',
         'foreign_table_where' => 'AND deleted = 0 AND driver = "'
-            . \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::DRIVER_NAME . '"',
+            . DriverUtility::getDriver()::DRIVER_NAME . '"',
         'default' => 0,
     ],
 ];

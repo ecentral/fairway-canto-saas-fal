@@ -59,11 +59,11 @@ class CantoFileIndexRepository extends FileIndexRepository
                 ),
                 $queryBuilder->expr()->eq(
                     $this->table . '.storage',
-                    $queryBuilder->createNamedParameter($folder->getStorage()->getUid(), \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter($folder->getStorage()->getUid(), Connection::PARAM_INT)
                 )
             )
             ->groupBy($this->table . '.uid')
-            ->execute();
+            ->executeQuery();
 
         $resultRows = [];
         if (method_exists($result, 'fetchAssociative')) {
@@ -140,7 +140,7 @@ class CantoFileIndexRepository extends FileIndexRepository
                             'name',
                             $queryBuilder->createNamedParameter(
                                 '%' . $queryBuilder->escapeLikeWildcards($part) . '%',
-                                \PDO::PARAM_STR
+                                Connection::PARAM_STR
                             )
                         )
                     );
@@ -152,12 +152,12 @@ class CantoFileIndexRepository extends FileIndexRepository
             $queryBuilder->andWhere(
                 $queryBuilder->expr()->eq(
                     'missing',
-                    $queryBuilder->createNamedParameter(0, \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
                 )
             );
         }
 
-        $result = $queryBuilder->execute();
+        $result = $queryBuilder->executeQuery();
 
         $fileRecords = [];
         if (method_exists($result, 'fetchAssociative')) {

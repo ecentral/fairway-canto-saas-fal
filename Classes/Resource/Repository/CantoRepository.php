@@ -24,9 +24,9 @@ use Fairway\CantoSaasApi\Http\LibraryTree\ListAlbumContentRequest;
 use Fairway\CantoSaasFal\Domain\Model\Dto\AssetSearch;
 use Fairway\CantoSaasFal\Domain\Model\Dto\AssetSearchResponse;
 use Fairway\CantoSaasFal\Resource\CantoClientFactory;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\BeforeLocalFileProcessingEvent;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Environment;
@@ -224,8 +224,8 @@ class CantoRepository
 
             // Vollständiger Pfad zum Bild
             $fullImagePath = $extensionPath . $imagePath;
-
-            CantoDriver::$transientCachedFiles[] = $fullImagePath;
+            $driverClass = DriverUtility::getDriver();
+            $driverClass::$transientCachedFiles[] = $fullImagePath;
             return $fullImagePath;
         }
         if (Environment::isCli() || ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
@@ -253,7 +253,7 @@ class CantoRepository
                 1320577649
             );
         }
-        CantoDriver::$transientCachedFiles[] = $temporaryPath;
+        DriverUtility::getDriver()::$transientCachedFiles[] = $temporaryPath;
         return $temporaryPath;
     }
 

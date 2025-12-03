@@ -12,13 +12,12 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Command;
 
 use Doctrine\DBAL\FetchMode;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -48,12 +47,12 @@ final class MigrateFileIdentifiersToNewFormat extends Command
         $connection = GeneralUtility::makeInstance(ConnectionPool::class);
         assert($connection instanceof ConnectionPool);
         $builder = $connection->getQueryBuilderForTable('sys_file');
-        foreach ($this->storageRepository->findByStorageType(CantoDriver::DRIVER_NAME) as $storage) {
+        foreach ($this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME) as $storage) {
             $uid = $storage->getUid();
             $statement = $builder->select('uid', 'identifier')
                 ->from('sys_file')
                 ->where($builder->expr()->eq('storage', $uid))
-                ->execute();
+                ->executeQuery();
 
             if (method_exists($statement, 'fetchAllAssociative')) {
                 $result = $statement->fetchAllAssociative();
@@ -74,7 +73,7 @@ final class MigrateFileIdentifiersToNewFormat extends Command
                     ->set('identifier_hash', $storage->hashFileIdentifier($newIdentifier))
                     ->set('sha1', $storage->hashFileByIdentifier($newIdentifier, 'sha1'))
                     ->where($builder->expr()->eq('uid', $item['uid']))
-                    ->execute();
+                    ->executeQuery();
             }
         }
         return self::SUCCESS;

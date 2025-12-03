@@ -11,13 +11,13 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class BeforeFileProcessingEventListener
 {
@@ -34,9 +34,17 @@ final class BeforeFileProcessingEventListener
 
     public function __invoke(BeforeFileProcessingEvent $event)
     {
-        if (!($event->getDriver() instanceof CantoDriver)) {
+
+        $currentTypo3MajorVersion = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion();
+
+        $driverClass = $currentTypo3MajorVersion < 13
+            ? \Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12::class
+            : \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class;
+
+        if (!($event->getDriver() instanceof $driverClass)) {
             return;
         }
+
         $processedFile = $event->getProcessedFile();
 
         $identifier = $processedFile->getOriginalFile()->getIdentifier();
@@ -49,6 +57,12 @@ final class BeforeFileProcessingEventListener
         }
 
         $url = $this->mdcUrlGenerator->generateMdcUrl($processedFile->getOriginalFile(), $configuration, true);
+
+        $processedFile->setName($processedFile->getOriginalFile()->getName());
+
+        if ($processedFile->isNew() || $processedFile->getUid() === 0) {
+            $this->processedFileRepository->add($processedFile);
+        }
         $properties = $processedFile->getProperties() ?? [];
         $properties = array_merge($properties, $this->mdcUrlGenerator->resolveImageWidthHeight(
             $processedFile->getOriginalFile(),
@@ -57,7 +71,26 @@ final class BeforeFileProcessingEventListener
         $properties['processing_url'] = $url;
         $processedFile->updateProperties($properties);
         $processedFile->setIdentifier(CantoUtility::identifierToProcessedIdentifier($identifier));
+
         if (empty($processedFile->getName())) {
+            $processedFile->setName($processedFile->getOriginalFile()->getName());
+        }
+        try {
+            $tempDir = Environment::getVarPath() . '/transient/';
+            if (!is_dir($tempDir)) {
+                GeneralUtility::mkdir_deep($tempDir);
+            }
+
+            $tempFile = $tempDir . 'canto_' . md5($url) . '.' . $processedFile->getExtension();
+
+            $content = GeneralUtility::getUrl($url);
+            if ($content !== false) {
+                GeneralUtility::writeFile($tempFile, $content);
+
+                $properties['local_temp_file'] = $tempFile;
+                $processedFile->updateProperties($properties);
+            }
+        } catch (\Throwable $e) {
             $processedFile->setName($processedFile->getOriginalFile()->getName());
         }
         $event->setProcessedFile($processedFile);

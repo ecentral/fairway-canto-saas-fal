@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\Processing;
 
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Imaging\GraphicalFunctions;
 use TYPO3\CMS\Core\Resource\Processing\ProcessorInterface;
 use TYPO3\CMS\Core\Resource\Processing\TaskInterface;
@@ -32,7 +32,7 @@ class CantoPreviewProcessor implements ProcessorInterface
     public function canProcessTask(TaskInterface $task): bool
     {
         return $task->getName() === 'Preview'
-            && $task->getSourceFile()->getStorage()->getDriverType() === CantoDriver::DRIVER_NAME
+            && $task->getSourceFile()->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME
             && !CantoUtility::isMdcActivated($task->getSourceFile()->getStorage()->getConfiguration());
     }
 

@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Command;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -61,7 +61,7 @@ EOF
         foreach ($files as $file) {
             assert($file instanceof File);
             $output->writeln('Working on File: ' . $file->getIdentifier() . ' - ' . $file->getName());
-            if ($file->getStorage()->getDriverType() !== CantoDriver::DRIVER_NAME) {
+            if ($file->getStorage()->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME) {
                 continue;
             }
             try {

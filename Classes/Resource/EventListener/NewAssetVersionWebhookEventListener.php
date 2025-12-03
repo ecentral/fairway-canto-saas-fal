@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\IncomingWebhookEvent;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -38,7 +38,7 @@ final class NewAssetVersionWebhookEventListener
         if ($event->getType() !== IncomingWebhookEvent::ASSET_VERSION_UPDATE) {
             return;
         }
-        $cantoStorages = $this->storageRepository->findByStorageType(CantoDriver::DRIVER_NAME);
+        $cantoStorages = $this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME);
         $identifier = CantoUtility::buildCombinedIdentifier($event->getScheme(), $event->getId());
         $file = $this->getFile($cantoStorages, $identifier);
         if ($file !== null) {

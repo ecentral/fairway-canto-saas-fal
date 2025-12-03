@@ -24,9 +24,9 @@
   "require": {
     "php": "^7.4 || ^8",
     "ext-json": "*",
-    "typo3/cms-core": "^11 || ^12",
-    "typo3/cms-filemetadata": "^11 || ^12",
-    "typo3/cms-filelist": "^11 || ^12",
+    "typo3/cms-core": "^11 || ^12 || ^13",
+    "typo3/cms-filemetadata": "^11 || ^12 || ^13",
+    "typo3/cms-filelist": "^11 || ^12 || ^13",
     "guzzlehttp/guzzle": "^6.3 || ^7.3",
     "psr/log": "^1.1 || ^3.0",
     "fairway/canto-saas-api": "@dev"

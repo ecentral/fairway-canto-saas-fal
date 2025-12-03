@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Xclass;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Repository\CantoFileIndexRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Resource\Driver\StreamableDriverInterface;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -27,7 +27,7 @@ class ResourceStorage extends \TYPO3\CMS\Core\Resource\ResourceStorage
 {
     protected function getFileIndexRepository(): FileIndexRepository
     {
-        if ($this->getDriverType() === CantoDriver::DRIVER_NAME) {
+        if ($this->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             return GeneralUtility::makeInstance(CantoFileIndexRepository::class);
         }
         return parent::getFileIndexRepository();
@@ -35,7 +35,7 @@ class ResourceStorage extends \TYPO3\CMS\Core\Resource\ResourceStorage
 
     public function checkFolderActionPermission($action, Folder $folder = null)
     {
-        if ($folder !== null && $action === 'writeFolder' && $this->getDriverType() === CantoDriver::DRIVER_NAME) {
+        if ($folder !== null && $action === 'writeFolder' && $this->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             return CantoUtility::getSchemeFromCombinedIdentifier($folder->getIdentifier()) !== 'folder';
         }
         return parent::checkFolderActionPermission($action, $folder);

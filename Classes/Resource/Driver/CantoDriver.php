@@ -30,7 +30,6 @@ use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Resource\Driver\AbstractDriver;
 use TYPO3\CMS\Core\Resource\Driver\StreamableDriverInterface;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
-use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
@@ -58,15 +57,14 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     public function __construct(array $configuration = [])
     {
         parent::__construct($configuration);
-        $this->capabilities = ResourceStorage::CAPABILITY_BROWSABLE |
-            ResourceStorage::CAPABILITY_WRITABLE;
+
         $this->rootFolderIdentifier = $this->buildRootFolderIdentifier();
 
         $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
         $this->settings = $extensionConfiguration->get('canto_saas_fal'); // Ersetze durch den Extension-Key
     }
 
-    public function processConfiguration()
+    public function processConfiguration(): void
     {
         $this->validCantoConfiguration = is_int($this->storageUid)
             && $this->storageUid > 0
@@ -76,7 +74,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             && ($this->configuration['appSecret'] ?? '') !== '';
     }
 
-    public function initialize()
+    public function initialize(): void
     {
         // The check is necessary to prevent an error thrown in Maintenance Admin Tool -> Remove Temporary Assets
         if ($this->validCantoConfiguration && GeneralUtility::getContainer()->has(CantoRepository::class)) {
@@ -90,12 +88,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $this->mdcUrlGenerator = GeneralUtility::makeInstance(MdcUrlGenerator::class);
     }
 
-    /**
-     * @param int $capabilities
-     */
-    public function mergeConfigurationCapabilities($capabilities): int
+    public function mergeConfigurationCapabilities($capabilities): \TYPO3\CMS\Core\Resource\Capabilities
     {
-        $this->capabilities &= $capabilities;
+        $this->capabilities = $capabilities;
         return $this->capabilities;
     }
 
@@ -839,8 +834,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $folderIdentifier
      * @param string $newName
      * @return array A map of old to new file identifiers of all affected resources
+     * @throws NotSupportedException
      */
-    public function renameFolder($folderIdentifier, $newName)
+    public function renameFolder($folderIdentifier, $newName): array
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963089);
     }
@@ -851,8 +847,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $folderIdentifier
      * @param bool $deleteRecursively
      * @return bool
+     * @throws NotSupportedException
      */
-    public function deleteFolder($folderIdentifier, $deleteRecursively = false)
+    public function deleteFolder($folderIdentifier, $deleteRecursively = false): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
@@ -871,7 +868,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @return string the identifier of the new file
      * @throws NotSupportedException
      */
-    public function addFile($localFilePath, $targetFolderIdentifier, $newFileName = '', $removeOriginal = true)
+    public function addFile($localFilePath, $targetFolderIdentifier, $newFileName = '', $removeOriginal = true): string
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1753699452);
     }
@@ -925,7 +922,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      * @param string $localFilePath
      * @return bool TRUE if the operation succeeded
      */
-    public function replaceFile($fileIdentifier, $localFilePath): string
+    public function replaceFile($fileIdentifier, $localFilePath): bool
     {
         throw new NotSupportedException('This driver does not support this operation yet.', 1626963248);
     }
@@ -1014,4 +1011,43 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $messageQueue = $flashMessageService->getMessageQueueByIdentifier();
         $messageQueue->addMessage($message);
     }
+
+    public function sanitizeFileName($fileName, $charset = ''): string
+    {
+        // Determine charset (default: UTF-8)
+        $encoding = $charset !== '' ? $charset : 'UTF-8';
+
+        // Split filename into base name + extension
+        $extension = PathUtility::pathinfo($fileName, PATHINFO_EXTENSION) ?? '';
+        $baseName = PathUtility::pathinfo($fileName, PATHINFO_FILENAME) ?? $fileName;
+
+        // Optional: transliterate to ASCII (ä -> ae, ß -> ss, etc.)
+        if (function_exists('iconv')) {
+            $transliterated = @iconv($encoding, 'ASCII//TRANSLIT//IGNORE', $baseName);
+            if ($transliterated !== false) {
+                $baseName = $transliterated;
+            }
+        }
+
+        // Replace anything not in [\.a-zA-Z0-9_-] with _
+        $baseName = (string)preg_replace('/[^.a-zA-Z0-9_-]/', '_', $baseName);
+
+        // Reduce consecutive underscores (optional, but nicer)
+        $baseName = (string)preg_replace('/_+/', '_', $baseName);
+
+        // Remove leading/trailing dots and underscores
+        $baseName = trim($baseName, '._');
+
+        // If nothing reasonable remains, fallback
+        if ($baseName === '') {
+            $baseName = 'file';
+        }
+
+        // Re-append extension (if present)
+        if ($extension !== '') {
+            return $baseName . '.' . $extension;
+        }
+        return $baseName;
+    }
+
 }
