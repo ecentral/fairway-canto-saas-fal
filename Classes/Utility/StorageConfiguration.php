@@ -14,7 +14,7 @@ namespace Fairway\CantoSaasFal\Utility;
 class StorageConfiguration
 {
     protected $configuration;
-    public function __constructor($storageConfiguration)
+    public function __construct($storageConfiguration)
     {
         $this->configuration = $storageConfiguration;
     }

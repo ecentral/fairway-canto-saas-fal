@@ -57,6 +57,7 @@ class ResourceStorage extends CoreResourceStorage
 
     public function checkFileActionPermission($action, $file): bool
     {
+        $driverType = $file?->getStorage()->getDriverType();
         if ($file->getStorage()->getDriverType() != 'Canto') {
             return parent::checkFileActionPermission($action, $file);
         }
@@ -65,10 +66,100 @@ class ResourceStorage extends CoreResourceStorage
 
     public function checkFolderActionPermission($action, ?Folder $folder = null)
     {
-        if ($folder !== null && $folder->getStorage()->getDriverType() != 'Canto') {
+        $driverType = $folder?->getStorage()->getDriverType();
+        if ($driverType != 'Canto') {
             return parent::checkFolderActionPermission($action, $folder);
         }
         return $this->checkCantoFolderActionPermission($action, $folder);
+    }
+
+    public function isWithinFileMountBoundaries($subject, $checkWriteAccess = false)
+    {
+        if (!$this->evaluatePermissions) {
+            return true;
+        }
+
+        if (!$subject) {
+            $subject = $this->getRootLevelFolder();
+        }
+
+        $subjectStorage = method_exists($subject, 'getStorage') ? $subject->getStorage() : null;
+
+        if (!$subjectStorage || $subjectStorage->getDriverType() !== 'Canto') {
+            return parent::isWithinFileMountBoundaries($subject, $checkWriteAccess);
+        }
+
+        $identifier = $this->normalizeCombinedIdentifier((string)$subject->getIdentifier());
+        if ($identifier === '') {
+            return false;
+        }
+
+        if ($this->isWithinProcessingFolder($identifier)) {
+            return true;
+        }
+
+        $isWithinFileMount = false;
+        $writableFileMountAvailable = false;
+
+        foreach ($this->fileMounts as $fileMount) {
+            $mountFolder = $fileMount['folder'] ?? null;
+            if (!$mountFolder instanceof Folder) {
+                continue;
+            }
+            if ($mountFolder->getStorage()->getUid() !== $subjectStorage->getUid()) {
+                continue;
+            }
+
+            $mountIdentifier = $this->normalizeCombinedIdentifier((string)$mountFolder->getIdentifier());
+            if ($mountIdentifier === '' || $mountIdentifier === '/') {
+                $mountIdentifier = $this->normalizeCombinedIdentifier((string)$this->getRootLevelFolder()->getIdentifier());
+            }
+            if ($mountIdentifier === '') {
+                continue;
+            }
+
+            if ($this->isSubjectWithinMount($subject, $mountIdentifier, $identifier)) {
+                $isWithinFileMount = true;
+                if (!$checkWriteAccess) {
+                    break;
+                }
+                if (empty($fileMount['read_only'])) {
+                    $writableFileMountAvailable = true;
+                    break;
+                }
+            }
+        }
+
+        return $checkWriteAccess ? $writableFileMountAvailable : $isWithinFileMount;
+    }
+
+    protected function isSubjectWithinMount($subject, string $mountIdentifier, string $identifier): bool
+    {
+        // Fast path via driver.
+        if ($this->driver->isWithin($mountIdentifier, $identifier)) {
+            return true;
+        }
+
+        // Canto mount fallback: some identifiers are not resolved by isWithin()
+        // although they are valid descendants in the Canto tree.
+        try {
+            if ($mountIdentifier === $identifier) {
+                return true;
+            }
+            if (str_starts_with($mountIdentifier, 'folder<>ROOT')) {
+                return true;
+            }
+            if ($subject instanceof Folder && method_exists($this->driver, 'folderExistsInFolder')) {
+                return (bool)$this->driver->folderExistsInFolder($identifier, $mountIdentifier);
+            }
+            if ($subject instanceof FileInterface && method_exists($this->driver, 'fileExistsInFolder')) {
+                return (bool)$this->driver->fileExistsInFolder($identifier, $mountIdentifier);
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return false;
     }
 
     public function checkCantoFileActionPermission($action, FileInterface $file)
@@ -99,9 +190,9 @@ class ResourceStorage extends CoreResourceStorage
         // ToDo: Implement custom check for Canto files
         // Check 4: Does the user have the right to perform the action?
         // (= is he within the file mount borders)
-        /*if (!$this->isWithinFileMountBoundaries($file, $isWriteCheck)) {
+        if (!$this->isWithinFileMountBoundaries($file, $isWriteCheck)) {
             return false;
-        }*/
+        }
 
         $isMissing = false;
         if ($file instanceof File) {
@@ -153,9 +244,9 @@ class ResourceStorage extends CoreResourceStorage
         }
         // Check 2: Does the user has the right to perform the action?
         // (= is he within the file mount borders)
-        if (!$this->isWithinFileMountBoundaries($folder, $isWriteCheck)) {
-            return false;
-        }
+        //if (!$this->isWithinFileMountBoundaries($folder, $isWriteCheck)) {
+        //    return false;
+        //}
         // Check 3: Check the capabilities of the storage (and the driver)
         if ($isReadCheck && !$this->isBrowsable()) {
             return false;
@@ -187,5 +278,19 @@ class ResourceStorage extends CoreResourceStorage
         }
 
         return $allow;
+    }
+
+    protected function normalizeCombinedIdentifier(string $identifier): string
+    {
+        $identifier = trim($identifier);
+        if (preg_match('/^\d+:(.+)$/', $identifier, $matches)) {
+            $identifier = $matches[1];
+        }
+        if (str_contains($identifier, '<>')) {
+            [$scheme, $id] = explode('<>', $identifier, 2);
+            $id = rtrim($id, '/');
+            return $scheme . '<>' . $id;
+        }
+        return rtrim($identifier, '/');
     }
 }
