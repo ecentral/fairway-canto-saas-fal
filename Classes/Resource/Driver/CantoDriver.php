@@ -257,6 +257,50 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function fileExistsInFolder($fileName, $folderIdentifier): bool
     {
+        $fileName = $this->normalizeCombinedIdentifier((string)$fileName);
+        $folderIdentifier = $this->normalizeCombinedIdentifier((string)$folderIdentifier);
+        if (!CantoUtility::isValidCombinedIdentifier((string)$fileName)) {
+            return $this->getFileInFolder($fileName, $folderIdentifier) !== '';
+        }
+        if (!CantoUtility::isValidCombinedIdentifier((string)$folderIdentifier)) {
+            return false;
+        }
+        try {
+            $fileScheme = CantoUtility::getSchemeFromCombinedIdentifier($fileName);
+            $fileId = CantoUtility::getIdFromCombinedIdentifier($fileName);
+            $parentScheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
+            $parentId = CantoUtility::getIdFromCombinedIdentifier($folderIdentifier);
+            if ($fileId === $parentId && $fileScheme === $parentScheme) {
+                return true;
+            }
+            if ($folderIdentifier === $this->rootFolderIdentifier) {
+                return true;
+            }
+
+            $fileDetails = $this->cantoRepository->getFileDetails($fileScheme, $fileId);
+            if (!is_array($fileDetails)) {
+                return false;
+            }
+
+            foreach ($fileDetails['relatedAlbums'] ?? [] as $album) {
+                if (!is_array($album) || empty($album['id'])) {
+                    continue;
+                }
+                if ($parentScheme === CantoUtility::SCHEME_ALBUM && $album['id'] === $parentId) {
+                    return true;
+                }
+                if ($parentScheme === CantoUtility::SCHEME_FOLDER) {
+                    $albumDetails = $this->cantoRepository->getFolderDetails(CantoUtility::SCHEME_ALBUM, (string)$album['id']);
+                    $idPath = str_getcsv((string)($albumDetails['idPath'] ?? ''), '/');
+                    if (in_array($parentId, $idPath, true)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+
         return $this->getFileInFolder($fileName, $folderIdentifier) !== '';
     }
 
@@ -266,8 +310,29 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function folderExistsInFolder($folderName, $folderIdentifier): bool
     {
+        $folderName = $this->normalizeCombinedIdentifier((string)$folderName);
+        $folderIdentifier = $this->normalizeCombinedIdentifier((string)$folderIdentifier);
         if ($folderName === $folderIdentifier) {
             return true;
+        }
+        if (CantoUtility::isValidCombinedIdentifier((string)$folderName)
+            && CantoUtility::isValidCombinedIdentifier((string)$folderIdentifier)
+        ) {
+            try {
+                $targetScheme = CantoUtility::getSchemeFromCombinedIdentifier($folderName);
+                $targetId = CantoUtility::getIdFromCombinedIdentifier($folderName);
+                $parentId = CantoUtility::getIdFromCombinedIdentifier($folderIdentifier);
+                if ($targetId === $parentId) {
+                    return true;
+                }
+                $folderDetails = $this->cantoRepository->getFolderDetails($targetScheme, $targetId);
+                $idPath = str_getcsv((string)($folderDetails['idPath'] ?? ''), '/');
+                if (in_array($parentId, $idPath, true)) {
+                    return true;
+                }
+            } catch (\Throwable $e) {
+                return false;
+            }
         }
         try {
             $parentFolderId = CantoUtility::getIdFromCombinedIdentifier($folderIdentifier);
@@ -340,6 +405,8 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
      */
     public function isWithin($folderIdentifier, $identifier): bool
     {
+        $folderIdentifier = $this->normalizeCombinedIdentifier((string)$folderIdentifier);
+        $identifier = $this->normalizeCombinedIdentifier((string)$identifier);
         if ($folderIdentifier === $identifier) {
             return true;
         }
@@ -375,15 +442,29 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         try {
             $schemeToCheck = CantoUtility::getSchemeFromCombinedIdentifier($identifier);
             if (CantoUtility::isFolder($schemeToCheck)) {
-                return $this->folderExistsInFolder($folderIdentifier, $identifier);
+                return $this->folderExistsInFolder($identifier, $folderIdentifier);
             }
-            return $this->fileExistsInFolder($folderIdentifier, $identifier);
+            return $this->fileExistsInFolder($identifier, $folderIdentifier);
         } catch (\Exception $e) {
             if ($identifierScheme === 'folder' || $identifierScheme === 'album') {
                 return true;
             }
             return false;
         }
+    }
+
+    protected function normalizeCombinedIdentifier(string $identifier): string
+    {
+        $identifier = trim($identifier);
+        if (preg_match('/^\d+:(.+<>.+)$/', $identifier, $matches)) {
+            $identifier = $matches[1];
+        }
+        if (str_contains($identifier, CantoUtility::SPLIT_CHARACTER)) {
+            [$scheme, $id] = explode(CantoUtility::SPLIT_CHARACTER, $identifier, 2);
+            $id = rtrim($id, '/');
+            return CantoUtility::buildCombinedIdentifier($scheme, $id);
+        }
+        return $identifier;
     }
 
     /**
