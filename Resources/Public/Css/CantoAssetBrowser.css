@@ -10,7 +10,7 @@
     min-height: 1px;
     min-width: 150px;
     text-align: center;
-    width: 220px;
+    width: 218px;
     flex: 0 0 auto;
     max-height: 120px;
 }
@@ -286,4 +286,21 @@
     padding: 20px;
     text-align: center;
     color: #666;
+}
+
+.pagination {
+    margin-top:10px;
+    width: 100%;
+    display:flex;
+    flex-direction: row;
+    justify-content: center;
+}
+.pagination li a{
+    margin-left:2px;
+    margin-right:2px;
+    padding-left:10px;
+    padding-right:10px;
+    background-color: #eee;
+    padding-top:5px;
+    padding-bottom:5px;
 }
