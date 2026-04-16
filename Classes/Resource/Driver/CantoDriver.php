@@ -149,8 +149,8 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         if ($useMdc && $this->mdcUrlGenerator) {
             $mdcDocumentType = $this->mdcUrlGenerator->getDocumentType($identifier);
             $urlCropConfiguration = $this->mdcUrlGenerator->addOperationToMdcUrl([
-                'width' => (int)$fileData['width'],
-                'height' => (int)$fileData['height'],
+                'width' => (int)($fileData['width'] ?? 0),
+                'height' => (int)($fileData['height'] ?? 0),
             ]);
 
             if (!empty($this->settings['append_middleware_requests']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
@@ -507,9 +507,6 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         foreach ($result['relatedAlbums'] ?? [] as $album) {
             $folders[] = CantoUtility::buildCombinedIdentifier($album['scheme'], $album['id']);
         }
-        $width = (int)$result['width'];
-        $height = (int)$result['height'];
-
         $data = [
             'size' => $result['default']['Size'],
             'atime' => time(),
@@ -524,6 +521,12 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             'folder_hash' => '',
             'folder_identifiers' => $folders
         ];
+        if (!empty($result['width'])) {
+            $data['width'] = (int)$result['width'];
+        }
+        if (!empty($result['height'])) {
+            $data['height'] = (int)$result['height'];
+        }
         if (!$propertiesToExtract) {
             return $data;
         }

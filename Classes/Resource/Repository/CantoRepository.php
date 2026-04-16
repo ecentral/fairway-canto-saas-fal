@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\PathUtility;
 
 class CantoRepository
 {
@@ -182,7 +183,12 @@ class CantoRepository
         $cacheIdentifier = $this->buildValidCacheIdentifier($combinedIdentifier);
 
         if ($useCache && $this->cantoFileCache->has($cacheIdentifier)) {
-            return $this->cantoFileCache->get($cacheIdentifier);
+            $cachedItem = $this->cantoFileCache->get($cacheIdentifier);
+            if (!is_array($cachedItem)) {
+                return null;
+            }
+
+            return $this->enrichFileDataWithResolvedDimensions($cachedItem);
         }
 
         $request = new GetContentDetailsRequest($fileIdentifier, $scheme);
@@ -191,10 +197,72 @@ class CantoRepository
         } catch (NotAuthorizedException | InvalidResponseException $e) {
             return null;
         }
-        $result = $response->getResponseData();
+        $result = $this->enrichFileDataWithResolvedDimensions($response->getResponseData());
         $this->setFileCache($combinedIdentifier, $result);
 
         return $result;
+    }
+
+    /**
+     * @return array{width: int, height: int}
+     */
+    public function resolveFileDimensions(array $fileData): array
+    {
+        $width = (int)($fileData['width'] ?? 0);
+        $height = (int)($fileData['height'] ?? 0);
+        $extension = strtolower(PathUtility::pathinfo((string)($fileData['name'] ?? ''), PATHINFO_EXTENSION));
+        if ($extension !== 'pdf') {
+            if ($width > 0 && $height > 0) {
+                return ['width' => $width, 'height' => $height];
+            }
+            return ['width' => $width, 'height' => $height];
+        }
+
+        $previewUrl = $fileData['url']['directUrlPreview'] ?? null;
+        if (!is_string($previewUrl) || $previewUrl === '') {
+            return ['width' => $width, 'height' => $height];
+        }
+
+        $temporaryPath = GeneralUtility::tempnam('canto_pdf_preview_', '.jpg');
+        try {
+            $fileContentReadStream = $this->client
+                ->asset()
+                ->getAuthorizedUrlContent($previewUrl)
+                ->getBody()
+                ->detach();
+            $tempFileWriteStream = fopen($temporaryPath, 'w');
+            stream_copy_to_stream($fileContentReadStream, $tempFileWriteStream);
+            fclose($tempFileWriteStream);
+
+            $imageSize = @getimagesize($temporaryPath);
+            if (is_array($imageSize) && !empty($imageSize[0]) && !empty($imageSize[1])) {
+                return [
+                    'width' => (int)$imageSize[0],
+                    'height' => (int)$imageSize[1],
+                ];
+            }
+        } catch (\Throwable $e) {
+            return ['width' => $width, 'height' => $height];
+        } finally {
+            if (is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
+        }
+
+        return ['width' => $width, 'height' => $height];
+    }
+
+    protected function enrichFileDataWithResolvedDimensions(array $fileData): array
+    {
+        $dimensions = $this->resolveFileDimensions($fileData);
+        if ($dimensions['width'] > 0) {
+            $fileData['width'] = $dimensions['width'];
+        }
+        if ($dimensions['height'] > 0) {
+            $fileData['height'] = $dimensions['height'];
+        }
+
+        return $fileData;
     }
 
     public function setFileCache(string $fileIdentifier, array $result): void

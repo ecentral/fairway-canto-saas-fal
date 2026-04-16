@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\PathUtility;
 
 final class UpdateImageAssetsUsedInFrontendCommand extends Command
 {
@@ -105,7 +106,7 @@ EOF
 
                     $modificationTime = $file->getModificationTime();
                     $newmtime = CantoUtility::buildTimestampFromCantoDate($fetchedDataForFile['default']['Date modified']);
-                    if ($newmtime <= $modificationTime) {
+                    if (!$this->shouldRefreshFile($file, $newmtime, $modificationTime)) {
                         continue;
                     }
 
@@ -205,5 +206,17 @@ EOF
             ->executeQuery();
 
         return $result->fetchAllAssociative();
+    }
+
+    private function shouldRefreshFile(File $file, int $newModificationTime, int $currentModificationTime): bool
+    {
+        if ($newModificationTime > $currentModificationTime) {
+            return true;
+        }
+
+        // PDFs often do not expose reliable width/height in the API response.
+        // Rebuilding referenced PDFs ensures stale processed previews are removed
+        // after local sizing fixes without requiring an upstream modified date change.
+        return strtolower(PathUtility::pathinfo($file->getName(), PATHINFO_EXTENSION)) === 'pdf';
     }
 }
