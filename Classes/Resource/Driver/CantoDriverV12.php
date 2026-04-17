@@ -167,8 +167,8 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
             if ($useMdc && $this->mdcUrlGenerator) {
                 $mdcDocumentType = $this->mdcUrlGenerator->getDocumentType($identifier);
                 $urlCropConfiguration = $this->mdcUrlGenerator->addOperationToMdcUrl([
-                    'width' => (int)$fileData['width'],
-                    'height' => (int)$fileData['height'],
+                    'width' => (int)($fileData['width'] ?? 0),
+                    'height' => (int)($fileData['height'] ?? 0),
                 ]);
 
                 if (!empty($this->settings['append_middleware_requests']) && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
@@ -512,9 +512,13 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                 'storage'            => $this->storageUid,
                 'folder_hash'        => '',
                 'folder_identifiers' => $folders,
-                'width'              => $result['height'],
-                'height'             => $result['width']
             ];
+            if (!empty($result['width'])) {
+                $data['width'] = (int)$result['width'];
+            }
+            if (!empty($result['height'])) {
+                $data['height'] = (int)$result['height'];
+            }
             if (!$propertiesToExtract) {
                 return $data;
             }

@@ -124,11 +124,17 @@ class Extractor implements ExtractorInterface
         }
 
         $array_filedata = [
-            'width' => (int)($fileData['width'] ?? 0),
-            'height' => (int)($fileData['height'] ?? 0),
             'creator' => $fileData['default']['Author'] ?? '',
             'copyright' => $fileData['default']['Copyright'] ?? '',
         ];
+        $width = $this->resolveDimension($fileData['width'] ?? null, $file->getProperty('width'));
+        $height = $this->resolveDimension($fileData['height'] ?? null, $file->getProperty('height'));
+        if ($width !== null) {
+            $array_filedata['width'] = $width;
+        }
+        if ($height !== null) {
+            $array_filedata['height'] = $height;
+        }
 
         if (isset($fileData['default']['Creation Tool'])) {
             $array_filedata['creator_tool'] = $fileData['default']['Creation Tool'];
@@ -161,6 +167,21 @@ class Extractor implements ExtractorInterface
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($file->getIdentifier());
         $identifier = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
         return $this->cantoRepository->getFileDetails($scheme, $identifier, $useCache);
+    }
+
+    private function resolveDimension(mixed $apiValue, mixed $fallbackValue): ?int
+    {
+        $apiValue = (int)$apiValue;
+        if ($apiValue > 0) {
+            return $apiValue;
+        }
+
+        $fallbackValue = (int)$fallbackValue;
+        if ($fallbackValue > 0) {
+            return $fallbackValue;
+        }
+
+        return null;
     }
 
     private function applyMappedMetaData(array $mapping, array $fileData): array
