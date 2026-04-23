@@ -17,6 +17,7 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
@@ -39,10 +40,12 @@ final class UpdateMetadataAssetsCommand extends Command
 
     public function __construct(
         Extractor $metadataExtractor,
-        StorageRepository $storageRepository
+        StorageRepository $storageRepository,
+        FrontendInterface $cantoFileCache
     ) {
         $this->metadataExtractor = $metadataExtractor;
         $this->storageRepository = $storageRepository;
+        $this->cantoFileCache = $cantoFileCache;
         parent::__construct();
     }
 
