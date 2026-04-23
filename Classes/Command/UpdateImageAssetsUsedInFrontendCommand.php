@@ -13,6 +13,7 @@ namespace Fairway\CantoSaasFal\Command;
 
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Traits\ClearsCantoFileCacheTrait;
+use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
