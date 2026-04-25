@@ -51,6 +51,9 @@ final class BeforeFileProcessingEventListener
         if (!CantoUtility::isMdcActivated($event->getFile()->getStorage()->getConfiguration())) {
             return;
         }
+        if (!in_array($processedFile->getOriginalFile()->getMimeType(), \Fairway\CantoSaasFal\Resource\Repository\CantoRepository::IMAGE_MIME_TYPE, true)) {
+            return;
+        }
         $configuration = $event->getConfiguration();
         if ($event->getTaskType() === ProcessedFile::CONTEXT_IMAGEPREVIEW) {
             $configuration['fileExtension'] = 'jpg';

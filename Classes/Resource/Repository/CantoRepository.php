@@ -297,7 +297,9 @@ class CantoRepository
             return $fullImagePath;
         }
         if (Environment::isCli() || ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
-            $preview = false;
+            if ($scheme === 'image') {
+                $preview = false;
+            }
         }
         $event = new BeforeLocalFileProcessingEvent($fileData, $scheme, $preview);
         $this->dispatcher->dispatch($event);
@@ -309,7 +311,7 @@ class CantoRepository
             );
         }
         $temporaryPath = GeneralUtility::tempnam('canto_clone_', '.' . $event->getFileExtension());
-        if ($useMdc) {
+        if ($useMdc && $scheme === 'image') {
             return '';
         }
         $this->downloadCantoFile($temporaryPath, $sourcePath, $fileIdentifier);
@@ -321,7 +323,8 @@ class CantoRepository
                 1320577649
             );
         }
-        DriverUtility::getDriver()::$transientCachedFiles[] = $temporaryPath;
+        $driverClass = DriverUtility::getDriver();
+        $driverClass::$transientCachedFiles[] = $temporaryPath;
         return $temporaryPath;
     }
 

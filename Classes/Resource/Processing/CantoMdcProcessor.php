@@ -38,6 +38,9 @@ final class CantoMdcProcessor implements ProcessorInterface
         if ($task->getSourceFile()->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             $identifier = $task->getTargetFile()->getIdentifier();
             if (CantoUtility::isMdcActivated($task->getSourceFile()->getStorage()->getConfiguration())) {
+                if (!in_array($task->getSourceFile()->getMimeType(), CantoRepository::IMAGE_MIME_TYPE, true)) {
+                    return false;
+                }
                 return true;
             }
         }
