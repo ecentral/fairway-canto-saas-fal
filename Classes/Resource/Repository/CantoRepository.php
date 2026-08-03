@@ -153,7 +153,18 @@ class CantoRepository
         $request = new GetDetailsRequest($folderIdentifier, $scheme);
         try {
             $response = $this->client->libraryTree()->getDetails($request);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException $e) {
+            try {
+                $this->forceReauthentication();
+                $response = $this->client->libraryTree()->getDetails($request);
+            } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException $e) {
+                throw new FolderDoesNotExistException(
+                    'Folder "' . $folderIdentifier . '" does not exist.',
+                    1626950904,
+                    $e
+                );
+            }
+        } catch (InvalidResponseException $e) {
             throw new FolderDoesNotExistException(
                 'Folder "' . $folderIdentifier . '" does not exist.',
                 1626950904,
@@ -188,13 +199,20 @@ class CantoRepository
                 return null;
             }
 
-            return $this->enrichFileDataWithResolvedDimensions($cachedItem);
+            return $cachedItem;
         }
 
         $request = new GetContentDetailsRequest($fileIdentifier, $scheme);
         try {
             $response = $this->client->asset()->getContentDetails($request);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException $e) {
+            try {
+                $this->forceReauthentication();
+                $response = $this->client->asset()->getContentDetails($request);
+            } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException $e) {
+                return null;
+            }
+        } catch (InvalidResponseException $e) {
             return null;
         }
         $result = $this->enrichFileDataWithResolvedDimensions($response->getResponseData());
@@ -331,15 +349,17 @@ class CantoRepository
     private function downloadCantoFile(string $temporaryPath, ?string $sourcePath, string $fileIdentifier): void
     {
         try {
-            $fileContentReadStream = $this->client
-                ->asset()
-                ->getAuthorizedUrlContent($sourcePath)
-                ->getBody()
-                ->detach();
+            try {
+                $response = $this->client->asset()->getAuthorizedUrlContent($sourcePath);
+            } catch (NotAuthorizedException $e) {
+                $this->forceReauthentication();
+                $response = $this->client->asset()->getAuthorizedUrlContent($sourcePath);
+            }
+            $fileContentReadStream = $response->getBody()->detach();
             $tempFileWriteStream = fopen($temporaryPath, 'w');
             stream_copy_to_stream($fileContentReadStream, $tempFileWriteStream);
             fclose($tempFileWriteStream);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException $e) {
             throw new \RuntimeException(
                 sprintf('Getting original file content for file %s failed.', $fileIdentifier),
                 1627549128
@@ -481,6 +501,19 @@ class CantoRepository
             );
         }
         $this->client->setAccessToken($accessToken);
+    }
+
+    /**
+     * Discards the persisted access token and authenticates again.
+     * Canto can invalidate sessions server-side long before the locally
+     * stored validity window expires (e.g. when another system authorizes
+     * with the same app credentials).
+     */
+    protected function forceReauthentication(): void
+    {
+        $this->registry->remove(self::REGISTRY_NAMESPACE, sprintf('accessTokenForStorage%s', $this->storageUid));
+        $this->registry->remove(self::REGISTRY_NAMESPACE, sprintf('accessTokenForStorage%sValidUntil', $this->storageUid));
+        $this->authenticateAgainstCanto();
     }
 
     protected function buildCantoClient(): Client

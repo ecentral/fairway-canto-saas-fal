@@ -150,6 +150,12 @@ services:
         identifier: cantoMdcProcessingFileEnricher
         event: TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent
 
+  Fairway\CantoSaasFal\Resource\EventListener\RetryFailedProcessingEventListener:
+    tags:
+      - name: event.listener
+        identifier: cantoRetryFailedProcessing
+        event: TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent
+
   Fairway\CantoSaasFal\Resource\EventListener\AfterFormEnginePageInitializedEventListener:
     tags:
       - name: event.listener

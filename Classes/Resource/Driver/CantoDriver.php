@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\FalDumpFileContentsDecoratorStream;
 use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Resource\Driver\AbstractDriver;
@@ -245,10 +246,14 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     public function getFileContents($fileIdentifier): string
     {
         $publicUrl = $this->getPublicUrl($fileIdentifier);
-        if ($publicUrl !== '') {
-            return GeneralUtility::getUrl($publicUrl);
+        if ($publicUrl === null || $publicUrl === '') {
+            return '';
         }
-        return '';
+        $content = GeneralUtility::getUrl($publicUrl);
+        if ($content === false) {
+            return '';
+        }
+        return $content;
     }
 
     /**
@@ -883,13 +888,24 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $mimeType = $properties['mimetype_overwrite'] ?? $fileInfo['mimetype'] ?? '';
         $contentDisposition = ($properties['as_download'] ?? false) ? 'attachment' : 'inline';
 
+        $content = $this->getFileContents($identifier);
+        if ($content === '') {
+            // Canto is unreachable or delivered no content: respond with a proper
+            // error status instead of a stream whose length can never be fulfilled.
+            return new Response('php://temp', 503, ['Retry-After' => '60']);
+        }
+
+        $stream = new Stream('php://temp', 'rw');
+        $stream->write($content);
+        $stream->rewind();
+
         return new Response(
-            new FalDumpFileContentsDecoratorStream($identifier, $this, (int)$fileInfo['size']),
+            $stream,
             200,
             [
                 'Content-Disposition' => $contentDisposition . '; filename="' . $downloadName . '"',
                 'Content-Type' => $mimeType,
-                'Content-Length' => (string)$fileInfo['size'],
+                'Content-Length' => (string)strlen($content),
                 'Last-Modified' => gmdate('D, d M Y H:i:s', $fileInfo['mtime']) . ' GMT',
                 // Cache-Control header is needed here to solve an issue with browser IE8 and lower
                 // See for more information: http://support.microsoft.com/kb/323308
