@@ -15,9 +15,10 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileRepository;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -33,10 +34,19 @@ final class RemoveMdcPrefixForFilesCommand extends Command
 
     public function execute(InputInterface $input, OutputInterface $output): int
     {
-        $fileRepository = GeneralUtility::makeInstance(FileRepository::class);
-        assert($fileRepository instanceof FileRepository);
-        $files = $fileRepository->findAll();
-        foreach ($files as $file) {
+        $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
+        assert($connectionPool instanceof ConnectionPool);
+        $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+        assert($resourceFactory instanceof ResourceFactory);
+
+        $fileRows = $connectionPool->getQueryBuilderForTable('sys_file')
+            ->select('*')
+            ->from('sys_file')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        foreach ($fileRows as $fileRow) {
+            $file = $resourceFactory->getFileObject((int)$fileRow['uid'], $fileRow);
             assert($file instanceof File);
             if ($file->getStorage()->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME) {
                 continue;

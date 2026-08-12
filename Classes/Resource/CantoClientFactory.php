@@ -27,11 +27,7 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
     public function createClientFromDriverConfiguration(array $configuration): Client
     {
         $typo3Version = GeneralUtility::makeInstance(Typo3Version::class);
-        if ($typo3Version->getMajorVersion()>11) {
-            $gizzleClient = GeneralUtility::makeInstance(GuzzleClientFactory::class)->getClient();
-        } else {
-            $gizzleClient = GuzzleClientFactory::getClient();
-        }
+        $gizzleClient = GeneralUtility::makeInstance(GuzzleClientFactory::class)->getClient();
 
         $clientOptions = new ClientOptions([
             'cantoName' => $configuration['cantoName'],

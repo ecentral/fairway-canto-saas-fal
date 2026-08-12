@@ -70,11 +70,6 @@ class CantoFileIndexRepository extends FileIndexRepository
             while ($row = $result->fetchAssociative()) {
                 $resultRows[$row['identifier']] = $row;
             }
-        } elseif (method_exists($result, 'fetchAll')) {
-            // Backward-Compatibility with doctrine/dbal < 2.11
-            while ($row = $result->fetchAll(\Doctrine\DBAL\FetchMode::ASSOCIATIVE)) {
-                $resultRows[$row['identifier']] = $row;
-            }
         }
 
         return $resultRows;
@@ -162,10 +157,6 @@ class CantoFileIndexRepository extends FileIndexRepository
         $fileRecords = [];
         if (method_exists($result, 'fetchAssociative')) {
             while ($fileRecord = $result->fetchAssociative()) {
-                $fileRecords[$fileRecord['identifier']] = $fileRecord;
-            }
-        } elseif (method_exists($result, 'fetch')) {
-            while ($fileRecord = $result->fetch(\Doctrine\DBAL\FetchMode::ASSOCIATIVE)) {
                 $fileRecords[$fileRecord['identifier']] = $fileRecord;
             }
         }
