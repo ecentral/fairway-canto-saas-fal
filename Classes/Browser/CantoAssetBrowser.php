@@ -25,7 +25,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Core\View\FluidViewAdapter;
 
-if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>')) {
+if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>=')) {
     final class CantoAssetBrowser extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
     {
         protected ResourceStorage $storage;
@@ -60,7 +60,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>
         public function render(): string
         {
             $templateView = $this->view;
-            $templateView = (fn ($templateView): FluidViewAdapter => $templateView)($templateView);
+            assert($templateView instanceof FluidViewAdapter);
 
             $contentOnly = (bool)($this->getRequest()->getQueryParams()['contentOnly'] ?? false);
             $this->pageRenderer->setTitle($this->getLanguageService()->sL('LLL:EXT:canto_saas_fal/Resources/Private/Language/locallang_be.xlf:canto_asset_browser.title'));
@@ -151,20 +151,6 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>
         {
             $storageId = (int)(explode('|', $this->bparams)[5] ?? 0);
             $this->storage = $this->findStorageById($storageId);
-        }
-
-        protected function initializeView(): void
-        {
-            $view = $this->moduleTemplate->getView();
-            $view->setLayoutRootPaths([
-                100 => 'EXT:canto_saas_fal/Resources/Private/Layouts/'
-            ]);
-            $view->setPartialRootPaths([
-                100 => 'EXT:canto_saas_fal/Resources/Private/Partials/',
-            ]);
-            $view->setTemplateRootPaths([
-                100 => 'EXT:canto_saas_fal/Resources/Private/Templates/CantoAssetBrowser/'
-            ]);
         }
 
         /**
