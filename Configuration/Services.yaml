@@ -143,7 +143,6 @@ services:
 
   Fairway\CantoSaasFal\Resource\EventListener\BeforeFileProcessingEventListener:
     arguments:
-      - "@Fairway\\CantoSaasFal\\Resource\\Repository\\CantoRepository"
       - "@TYPO3\\CMS\\Core\\Resource\\ProcessedFileRepository"
       - "@Fairway\\CantoSaasFal\\Resource\\MdcUrlGenerator"
     tags:

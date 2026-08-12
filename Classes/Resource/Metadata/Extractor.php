@@ -94,7 +94,7 @@ class Extractor implements ExtractorInterface
             try {
                 $mapping = json_decode($configuration['categoryMapping'], true, 512, JSON_THROW_ON_ERROR);
                 // we currently do not support translating sys_categories
-                $categoryData = $this->applyMappedMetaData($mapping, [], $fileData)[0] ?? [];
+                $categoryData = $this->applyMappedCategoryData($mapping, $fileData);
                 $categories = $this->buildCategoryTree($categoryData);
             } catch (JsonException $exception) {
                 // todo: add mapping logging

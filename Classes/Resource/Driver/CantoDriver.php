@@ -667,7 +667,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             0,
             false,
             [$folderIdentifier],
-        ) ?? [];
+        );
         if (count($foldersWithName) !== 1) {
             return '';
         }
@@ -1102,8 +1102,8 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $encoding = $charset !== '' ? $charset : 'UTF-8';
 
         // Split filename into base name + extension
-        $extension = PathUtility::pathinfo($fileName, PATHINFO_EXTENSION) ?? '';
-        $baseName = PathUtility::pathinfo($fileName, PATHINFO_FILENAME) ?? $fileName;
+        $extension = PathUtility::pathinfo($fileName, PATHINFO_EXTENSION);
+        $baseName = PathUtility::pathinfo($fileName, PATHINFO_FILENAME);
 
         // Optional: transliterate to ASCII (ä -> ae, ß -> ss, etc.)
         if (function_exists('iconv')) {
