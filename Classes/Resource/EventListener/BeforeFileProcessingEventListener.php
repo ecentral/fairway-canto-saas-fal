@@ -12,8 +12,8 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
-use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
@@ -21,13 +21,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class BeforeFileProcessingEventListener
 {
-    private CantoRepository $cantoRepository;
     private ProcessedFileRepository $processedFileRepository;
     private MdcUrlGenerator $mdcUrlGenerator;
 
-    public function __construct(CantoRepository $cantoRepository, ProcessedFileRepository $processedFileRepository, MdcUrlGenerator $mdcUrlGenerator)
+    public function __construct(ProcessedFileRepository $processedFileRepository, MdcUrlGenerator $mdcUrlGenerator)
     {
-        $this->cantoRepository = $cantoRepository;
         $this->processedFileRepository = $processedFileRepository;
         $this->mdcUrlGenerator = $mdcUrlGenerator;
     }
@@ -66,7 +64,7 @@ final class BeforeFileProcessingEventListener
         if ($processedFile->isNew() || $processedFile->getUid() === 0) {
             $this->processedFileRepository->add($processedFile);
         }
-        $properties = $processedFile->getProperties() ?? [];
+        $properties = $processedFile->getProperties();
         $properties = array_merge($properties, $this->mdcUrlGenerator->resolveImageWidthHeight(
             $processedFile->getOriginalFile(),
             $configuration

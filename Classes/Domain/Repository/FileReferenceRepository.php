@@ -16,7 +16,6 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class FileReferenceRepository
 {
-    private ConnectionPool $connectionPool;
     private const TABLE_NAME = 'sys_file_reference';
 
     public function getFileReferenzesByFileUid(int $uid, int $deletedStatus = 0): ?array

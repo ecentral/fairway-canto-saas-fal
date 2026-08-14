@@ -60,14 +60,14 @@ final class CantoMdcProcessor implements ProcessorInterface
         $task->getTargetFile()->setIdentifier(CantoUtility::identifierToProcessedIdentifier($fullFileIdentifier));
         $properties = $task->getTargetFile()->getProperties();
         $properties = array_merge(
-            $properties ?? [],
+            $properties,
             $this->mdcUrlGenerator->resolveImageWidthHeight(
                 $task->getSourceFile(),
                 $task->getConfiguration()
             )
         );
         $properties['processing_url'] = $url;
-        $task->getTargetFile()->updateProperties($properties ?? []);
+        $task->getTargetFile()->updateProperties($properties);
         $task->setExecuted(true);
     }
 }

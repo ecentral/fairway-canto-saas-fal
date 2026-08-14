@@ -85,7 +85,8 @@ EOF
                 break;
             }
 
-            $resourceFactory = new ResourceFactory($this->storageRepository);
+            $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+            assert($resourceFactory instanceof ResourceFactory);
 
             foreach ($fileRows as $fileRow) {
                 $lastUid = (int)$fileRow['uid'];

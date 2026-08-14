@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Metadata;
 
-use Doctrine\DBAL\FetchMode;
 use Fairway\CantoSaasApi\Http\Asset\BatchUpdatePropertiesRequest;
 use Fairway\CantoSaasApi\Http\InvalidResponseException;
 use Fairway\CantoSaasFal\Resource\Event\BeforeMetadataUploadEvent;
@@ -45,31 +44,25 @@ final class Exporter
             ->where('uid = ' . $uid)
             ->executeQuery();
 
-        if (method_exists($result, 'fetchAssociative')) {
-            $fileUid = $result->fetchAssociative()['file'] ?? null;
-        } elseif (method_exists($result, 'fetch')) {
-            $fileUid = $result->fetch(FetchMode::ASSOCIATIVE)['file'] ?? null;
-        } else {
-            return false;
-        }
-
+        $fileUid = $result->fetchAssociative()['file'] ?? null;
         if ($fileUid === null) {
             return false;
         }
+
         try {
             $file = $this->fileRepository->findByUid($fileUid);
         } catch (\Exception $e) {
             return false;
         }
+        assert($file instanceof File);
         $driveType = $file->getStorage()->getDriverType();
+        $configuration = $file->getStorage()->getConfiguration();
         if (empty($configuration['metadataExportMapping'] ?? [])
             || $driveType != 'Canto') {
             return false;
         }
 
-        assert($file instanceof File);
         ['scheme' => $scheme, 'identifier' => $identifier] = CantoUtility::splitCombinedIdentifier($file->getIdentifier());
-        $configuration = $file->getStorage()->getConfiguration();
 
         $mapping = json_decode($configuration['metadataExportMapping'], true);
         $language = (int)$metadata['sys_language_uid'];
