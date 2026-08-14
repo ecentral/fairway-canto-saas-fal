@@ -36,7 +36,7 @@ final class GeneratePublicUrlForResourceEventListener
                 // This applies a public url for the given asset.
                 // If the file has been registered as a mdc-asset, then this returns the url for it
                 // Otherwise we get the url to the downloaded resource instead
-                $url = $event->getDriver()->getPublicUrl($identifier, $file);
+                $url = $event->getDriver()->getPublicUrl($identifier);
                 $event->setPublicUrl($url);
             }
         } catch (\InvalidArgumentException $e) {

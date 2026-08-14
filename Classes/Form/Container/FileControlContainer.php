@@ -51,7 +51,7 @@ final class FileControlContainer extends FilesControlContainerCore
     protected function getFileSelectors(array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
     {
         $rval = parent::getFileSelectors($inlineConfiguration, $fileExtensionFilter);
-        /** @var  StorageRepository $service */
+        /** @var StorageRepository $storageReporitory */
         $storageReporitory = GeneralUtility::makeInstance(StorageRepository::class);
         $storages = $storageReporitory->findAll();
 

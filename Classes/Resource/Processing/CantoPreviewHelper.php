@@ -12,7 +12,6 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\Processing;
 
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
-use TYPO3\CMS\Core\Imaging\GraphicalFunctions;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Processing\LocalPreviewHelper;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -33,8 +32,8 @@ class CantoPreviewHelper extends LocalPreviewHelper
             $tempFile = $this->cantoRepository->getFileForLocalProcessing($file->getIdentifier(), true);
         } catch (\Exception $e) {
             // Create a default image
-            $graphicalFunctions = GeneralUtility::makeInstance(GraphicalFunctions::class);
-            $graphicalFunctions->getTemporaryImageWithText(
+            $gifBuilder = GeneralUtility::makeInstance(\TYPO3\CMS\Frontend\Imaging\GifBuilder::class);
+            $gifBuilder->getTemporaryImageWithText(
                 $targetFilePath,
                 'Not imagefile!',
                 'No ext!',

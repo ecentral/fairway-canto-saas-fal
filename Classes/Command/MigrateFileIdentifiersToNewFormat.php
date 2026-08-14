@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Command;
 
-use Doctrine\DBAL\FetchMode;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
@@ -54,13 +53,7 @@ final class MigrateFileIdentifiersToNewFormat extends Command
                 ->where($builder->expr()->eq('storage', $uid))
                 ->executeQuery();
 
-            if (method_exists($statement, 'fetchAllAssociative')) {
-                $result = $statement->fetchAllAssociative();
-            } elseif (method_exists($statement, 'fetchAll')) {
-                $result = $statement->fetchAll(FetchMode::ASSOCIATIVE);
-            } else {
-                continue;
-            }
+            $result = $statement->fetchAllAssociative();
 
             foreach ($result as $item) {
                 if (!str_contains($item['identifier'], '#')) {
