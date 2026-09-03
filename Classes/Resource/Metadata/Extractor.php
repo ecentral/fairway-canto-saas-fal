@@ -28,13 +28,8 @@ use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
 class Extractor implements ExtractorInterface
 {
-    protected CantoRepository $cantoRepository;
-    private EventDispatcher $dispatcher;
-
-    public function __construct(CantoRepository $cantoRepository, EventDispatcher $dispatcher)
+    public function __construct(protected CantoRepository $cantoRepository, private readonly EventDispatcher $dispatcher)
     {
-        $this->cantoRepository = $cantoRepository;
-        $this->dispatcher = $dispatcher;
     }
 
     public function getFileTypeRestrictions(): array
@@ -96,7 +91,7 @@ class Extractor implements ExtractorInterface
                 // we currently do not support translating sys_categories
                 $categoryData = $this->applyMappedCategoryData($mapping, $fileData);
                 $categories = $this->buildCategoryTree($categoryData);
-            } catch (JsonException $exception) {
+            } catch (JsonException) {
                 // todo: add mapping logging
             }
         }
@@ -118,7 +113,7 @@ class Extractor implements ExtractorInterface
             try {
                 $mapping = json_decode($configuration['metadataMapping'], true, 512, JSON_THROW_ON_ERROR);
                 $metadata = $this->applyMappedMetaData($mapping, $fileData);
-            } catch (JsonException $exception) {
+            } catch (JsonException) {
                 // todo: add mapping logging
             }
         }

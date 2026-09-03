@@ -17,7 +17,6 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataCreatedEvent;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataUpdatedEvent;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -25,17 +24,8 @@ final class SyncMetaDataTranslationsEventListener
 {
     private const TABLE_NAME = 'sys_file_metadata';
 
-    protected Extractor $extractor;
-
-    protected MetadataRepository $metadataRepository;
-
-    protected ResourceFactory $resourceFactory;
-
-    public function __construct(Extractor $extractor, MetadataRepository $metadataRepository, ResourceFactory $resourceFactory)
+    public function __construct(protected Extractor $extractor, protected MetadataRepository $metadataRepository, protected ResourceFactory $resourceFactory)
     {
-        $this->extractor = $extractor;
-        $this->metadataRepository = $metadataRepository;
-        $this->resourceFactory = $resourceFactory;
     }
 
     public function afterFileMetaDataCreated(AfterFileMetaDataCreatedEvent $event): void
@@ -54,7 +44,7 @@ final class SyncMetaDataTranslationsEventListener
     protected function synchronizeMetaData(int $fileUid, int $metaDataUid): void
     {
         $file = $this->resourceFactory->getFileObject($fileUid);
-        if (!$file instanceof File || $file->getStorage()->getDriverType() != DriverUtility::getDriver()::DRIVER_NAME) {
+        if ($file->getStorage()->getDriverType() != DriverUtility::getDriver()::DRIVER_NAME) {
             return;
         }
 

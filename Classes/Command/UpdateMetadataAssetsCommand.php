@@ -17,10 +17,10 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -35,16 +35,11 @@ final class UpdateMetadataAssetsCommand extends Command
     private const API_PAUSE_SECONDS = 60;
     private const PROGRESS_EVERY = 100;
 
-    private Extractor $metadataExtractor;
-    private StorageRepository $storageRepository;
-
     public function __construct(
-        Extractor $metadataExtractor,
-        StorageRepository $storageRepository,
+        private Extractor $metadataExtractor,
+        private StorageRepository $storageRepository,
         FrontendInterface $cantoFileCache
     ) {
-        $this->metadataExtractor = $metadataExtractor;
-        $this->storageRepository = $storageRepository;
         $this->cantoFileCache = $cantoFileCache;
         parent::__construct();
     }
@@ -93,7 +88,6 @@ EOF
 
                 try {
                     $file = $resourceFactory->getFileObject($lastUid, $fileRow);
-                    assert($file instanceof File);
 
                     $this->clearCantoCacheForFile($file);
 
@@ -124,7 +118,7 @@ EOF
                         sleep(self::API_PAUSE_SECONDS);
                         $apiCounter = 0;
                     }
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     $output->writeln(sprintf(
                         'File UID %d failed: %s',
                         $lastUid,

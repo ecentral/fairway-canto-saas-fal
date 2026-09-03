@@ -11,6 +11,7 @@ namespace Fairway\CantoSaasFal\Xclass\Core\Resource;
 
 use Fairway\CantoSaasFal\Utility\StorageConfiguration;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Throwable;
 use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -155,7 +156,7 @@ class ResourceStorage extends CoreResourceStorage
             if ($subject instanceof FileInterface && method_exists($this->driver, 'fileExistsInFolder')) {
                 return (bool)$this->driver->fileExistsInFolder($identifier, $mountIdentifier);
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable) {
             return false;
         }
 

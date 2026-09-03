@@ -20,17 +20,10 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
-final class NewAssetVersionWebhookEventListener
+final readonly class NewAssetVersionWebhookEventListener
 {
-    private ResourceFactory $resourceFactory;
-    private StorageRepository $storageRepository;
-    private ProcessedFileRepository $processedFileRepository;
-
-    public function __construct(ResourceFactory $resourceFactory, StorageRepository $storageRepository, ProcessedFileRepository $processedFileRepository)
+    public function __construct(private ResourceFactory $resourceFactory, private StorageRepository $storageRepository, private ProcessedFileRepository $processedFileRepository)
     {
-        $this->resourceFactory = $resourceFactory;
-        $this->storageRepository = $storageRepository;
-        $this->processedFileRepository = $processedFileRepository;
     }
 
     public function __invoke(IncomingWebhookEvent $event)

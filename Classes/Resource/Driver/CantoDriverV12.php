@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Driver;
 
+use Exception;
 use Fairway\CantoSaasApi\DTO\Status;
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
 use Fairway\CantoSaasApi\Endpoint\Authorization\NotAuthorizedException;
@@ -29,8 +30,12 @@ use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use GuzzleHttp\Exception\GuzzleException;
+use JsonException;
 use Psr\Http\Message\ResponseInterface;
+use RecursiveArrayIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
+use Throwable;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
@@ -99,7 +104,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                 $this->cantoRepository = GeneralUtility::makeInstance(CantoRepository::class);
                 try {
                     $this->cantoRepository->initialize($this->storageUid, $this->configuration);
-                } catch (AuthorizationFailedException $e) {
+                } catch (AuthorizationFailedException) {
                     echo 'Append Canto Fal Driver configuration.';
                 }
             }
@@ -233,7 +238,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
             $explicitFolderIdentifier = CantoUtility::getIdFromCombinedIdentifier($folderIdentifier);
             try {
                 $result = $this->cantoRepository->getFolderDetails($scheme, $explicitFolderIdentifier);
-            } catch (FolderDoesNotExistException $e) {
+            } catch (FolderDoesNotExistException) {
                 return false;
             }
             return !empty($result);
@@ -313,13 +318,13 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                     }
                     if ($parentScheme === CantoUtility::SCHEME_FOLDER) {
                         $albumDetails = $this->cantoRepository->getFolderDetails(CantoUtility::SCHEME_ALBUM, (string)$album['id']);
-                        $idPath = str_getcsv((string)($albumDetails['idPath'] ?? ''), '/');
+                        $idPath = str_getcsv((string)($albumDetails['idPath'] ?? ''), '/', escape: '\\');
                         if (in_array($parentId, $idPath, true)) {
                             return true;
                         }
                     }
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable) {
                 return false;
             }
 
@@ -348,11 +353,11 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                         return true;
                     }
                     $folderDetails = $this->cantoRepository->getFolderDetails($targetScheme, $targetId);
-                    $idPath = str_getcsv((string)($folderDetails['idPath'] ?? ''), '/');
+                    $idPath = str_getcsv((string)($folderDetails['idPath'] ?? ''), '/', escape: '\\');
                     if (in_array($parentId, $idPath, true)) {
                         return true;
                     }
-                } catch (\Throwable $e) {
+                } catch (Throwable) {
                     return false;
                 }
             }
@@ -364,7 +369,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                     ->libraryTree()
                     ->getTree($request)
                     ->getResults();
-            } catch (NotAuthorizedException|InvalidResponseException $e) {
+            } catch (NotAuthorizedException|InvalidResponseException) {
                 return false;
             }
 
@@ -707,7 +712,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                 $folderTree = $folderTree[$this->rootFolderIdentifier] ?? $folderTree;
             } else {
                 $folderInformation = $this->cantoRepository->getFolderDetails($scheme, $explicitFolderIdentifier);
-                $idPathSegments = str_getcsv($folderInformation['idPath'], '/');
+                $idPathSegments = str_getcsv($folderInformation['idPath'], '/', escape: '\\');
                 $lastSegmentIndex = count($idPathSegments) - 1;
                 array_walk(
                     $idPathSegments,
@@ -725,11 +730,11 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                 $idPath = implode('/', $idPathSegments);
                 try {
                     $folderTree = ArrayUtility::getValueByPath($folderTree, $idPath);
-                } catch (MissingArrayPathException $e) {
+                } catch (MissingArrayPathException) {
                 }
             }
             if ($recursive) {
-                $iterator = new \RecursiveIteratorIterator(new \RecursiveArrayIterator($folderTree), \RecursiveIteratorIterator::SELF_FIRST);
+                $iterator = new RecursiveIteratorIterator(new RecursiveArrayIterator($folderTree), RecursiveIteratorIterator::SELF_FIRST);
                 $folderTree = iterator_to_array($iterator, true);
             }
 
@@ -800,15 +805,12 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
 
         protected function mapSortBy(string $sortBy): string
         {
-            switch ($sortBy) {
-                case 'name':
-                    return SearchFolderRequest::SORT_BY_NAME;
-                case 'fileext':
-                    return SearchFolderRequest::SORT_BY_SCHEME;
-                case 'size':
-                    return SearchFolderRequest::SORT_BY_SIZE;
-            }
-            return SearchFolderRequest::SORT_BY_TIME;
+            return match ($sortBy) {
+                'name' => SearchFolderRequest::SORT_BY_NAME,
+                'fileext' => SearchFolderRequest::SORT_BY_SCHEME,
+                'size' => SearchFolderRequest::SORT_BY_SIZE,
+                default => SearchFolderRequest::SORT_BY_TIME,
+            };
         }
 
         protected function buildRootFolderIdentifier(): string
@@ -965,7 +967,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
             $request->addFolder($identifier, $scheme);
             try {
                 return $this->cantoRepository->getClient()->libraryTree()->deleteFolderOrAlbum($request)->isSuccessful();
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 if ($e->getPrevious() instanceof GuzzleException) {
                     // replace with logger
                     debug([
@@ -1001,7 +1003,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
             );
             $request->setScheme('image');
             if (CantoUtility::getSchemeFromCombinedIdentifier($targetFolderIdentifier) === 'folder') {
-                throw new \Exception('Files need to be within an album, not a folder');
+                throw new Exception('Files need to be within an album, not a folder');
             }
             $request->setAlbumId(CantoUtility::getIdFromCombinedIdentifier($targetFolderIdentifier));
             $request->setFileName($newFileName);
@@ -1013,7 +1015,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
             } catch (InvalidResponseException $e) {
                 $this->sendFlashMessageToUser('Invalid Response', $e->getMessage(), ContextualFeedbackSeverity::ERROR);
                 throw $e;
-            } catch (\JsonException $e) {
+            } catch (JsonException $e) {
                 $this->sendFlashMessageToUser('JSON Exception', $e->getMessage(), ContextualFeedbackSeverity::ERROR);
                 throw $e;
             }

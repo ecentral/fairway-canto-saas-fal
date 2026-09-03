@@ -13,15 +13,8 @@ namespace Fairway\CantoSaasFal\Resource\Event;
 
 final class BeforeMetadataUploadEvent
 {
-    private string $scheme;
-    private string $identifier;
-    private array $properties;
-
-    public function __construct(string $scheme, string $identifier, array $properties)
+    public function __construct(private readonly string $scheme, private readonly string $identifier, private array $properties)
     {
-        $this->scheme = $scheme;
-        $this->identifier = $identifier;
-        $this->properties = $properties;
     }
 
     public function setProperties(array $properties): void

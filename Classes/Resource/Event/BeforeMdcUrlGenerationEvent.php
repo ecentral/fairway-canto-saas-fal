@@ -20,19 +20,8 @@ namespace Fairway\CantoSaasFal\Resource\Event;
  */
 final class BeforeMdcUrlGenerationEvent
 {
-    private string $croppingString;
-    private string $formattingString;
-    private string $scalingString;
-    private bool $firstScaleThenCrop;
-    private array $configuration;
-
-    public function __construct(array $configuration, string $scalingString, string $croppingString, string $formattingString, bool $firstScaleThenCrop)
+    public function __construct(private readonly array $configuration, private string $scalingString, private string $croppingString, private string $formattingString, private bool $firstScaleThenCrop)
     {
-        $this->configuration = $configuration;
-        $this->croppingString = $croppingString;
-        $this->formattingString = $formattingString;
-        $this->scalingString = $scalingString;
-        $this->firstScaleThenCrop = $firstScaleThenCrop;
     }
 
     public function getConfiguration(): array

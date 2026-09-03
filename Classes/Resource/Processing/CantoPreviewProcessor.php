@@ -22,11 +22,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class CantoPreviewProcessor implements ProcessorInterface
 {
-    protected CantoRepository $cantoRepository;
-
-    public function __construct(CantoRepository $cantoRepository)
+    public function __construct(protected CantoRepository $cantoRepository)
     {
-        $this->cantoRepository = $cantoRepository;
     }
 
     public function canProcessTask(TaskInterface $task): bool

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Metadata;
 
+use Exception;
 use Fairway\CantoSaasApi\Http\Asset\BatchUpdatePropertiesRequest;
 use Fairway\CantoSaasApi\Http\InvalidResponseException;
 use Fairway\CantoSaasFal\Resource\Event\BeforeMetadataUploadEvent;
@@ -18,22 +19,12 @@ use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileRepository;
 
 final class Exporter
 {
-    private ConnectionPool $connection;
-    private CantoRepository $cantoRepository;
-    protected FileRepository $fileRepository;
-    private EventDispatcher $dispatcher;
-
-    public function __construct(ConnectionPool $connection, CantoRepository $cantoRepository, FileRepository $fileRepository, EventDispatcher $dispatcher)
+    public function __construct(private readonly ConnectionPool $connection, private readonly CantoRepository $cantoRepository, protected FileRepository $fileRepository, private readonly EventDispatcher $dispatcher)
     {
-        $this->connection = $connection;
-        $this->cantoRepository = $cantoRepository;
-        $this->fileRepository = $fileRepository;
-        $this->dispatcher = $dispatcher;
     }
 
     public function exportToCanto(int $uid, array $metadata)
@@ -51,10 +42,9 @@ final class Exporter
 
         try {
             $file = $this->fileRepository->findByUid($fileUid);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return false;
         }
-        assert($file instanceof File);
         $driveType = $file->getStorage()->getDriverType();
         $configuration = $file->getStorage()->getConfiguration();
         if (empty($configuration['metadataExportMapping'] ?? [])

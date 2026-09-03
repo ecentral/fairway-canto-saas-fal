@@ -11,33 +11,33 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
+use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Throwable;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-final class BeforeFileProcessingEventListener
+final readonly class BeforeFileProcessingEventListener
 {
-    private ProcessedFileRepository $processedFileRepository;
-    private MdcUrlGenerator $mdcUrlGenerator;
-
-    public function __construct(ProcessedFileRepository $processedFileRepository, MdcUrlGenerator $mdcUrlGenerator)
+    public function __construct(private ProcessedFileRepository $processedFileRepository, private MdcUrlGenerator $mdcUrlGenerator)
     {
-        $this->processedFileRepository = $processedFileRepository;
-        $this->mdcUrlGenerator = $mdcUrlGenerator;
     }
 
     public function __invoke(BeforeFileProcessingEvent $event)
     {
 
-        $currentTypo3MajorVersion = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion();
+        $currentTypo3MajorVersion = GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion();
 
         $driverClass = $currentTypo3MajorVersion < 13
-            ? \Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12::class
-            : \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class;
+            ? CantoDriverV12::class
+            : CantoDriver::class;
 
         if (!($event->getDriver() instanceof $driverClass)) {
             return;
@@ -49,7 +49,7 @@ final class BeforeFileProcessingEventListener
         if (!CantoUtility::isMdcActivated($event->getFile()->getStorage()->getConfiguration())) {
             return;
         }
-        if (!in_array($processedFile->getOriginalFile()->getMimeType(), \Fairway\CantoSaasFal\Resource\Repository\CantoRepository::IMAGE_MIME_TYPE, true)) {
+        if (!in_array($processedFile->getOriginalFile()->getMimeType(), CantoRepository::IMAGE_MIME_TYPE, true)) {
             return;
         }
         $configuration = $event->getConfiguration();
@@ -91,7 +91,7 @@ final class BeforeFileProcessingEventListener
                 $properties['local_temp_file'] = $tempFile;
                 $processedFile->updateProperties($properties);
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable) {
             $processedFile->setName($processedFile->getOriginalFile()->getName());
         }
         $event->setProcessedFile($processedFile);

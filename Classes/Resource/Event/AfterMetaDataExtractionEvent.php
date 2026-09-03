@@ -13,13 +13,8 @@ namespace Fairway\CantoSaasFal\Resource\Event;
 
 final class AfterMetaDataExtractionEvent
 {
-    private array $metadata;
-    private array $fileData;
-
-    public function __construct(array $metadata, array $fileData)
+    public function __construct(private array $metadata, private readonly array $fileData)
     {
-        $this->metadata = $metadata;
-        $this->fileData = $fileData;
     }
 
     public function getMetadata(): array

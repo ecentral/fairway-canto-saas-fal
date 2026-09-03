@@ -64,7 +64,7 @@ final class SearchResultPaginator extends AbstractPaginator
 
         try {
             $this->searchResult = $cantoRepository->search($search);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException | InvalidResponseException) {
             $this->searchResult = GeneralUtility::makeInstance(AssetSearchResponse::class);
         }
     }

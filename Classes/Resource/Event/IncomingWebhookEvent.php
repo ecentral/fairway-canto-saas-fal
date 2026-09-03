@@ -17,21 +17,10 @@ final class IncomingWebhookEvent
     public const ASSET_VERSION_UPDATE = 'new_asset_version';
     public const ASSET_DELETION = 'asset_deletion';
     public const CUSTOM = 'custom';
-
-    private string $scheme;
-    private string $album;
-    private string $displayName;
-    private string $id;
-    private string $type;
     private string $token = '';
 
-    public function __construct(string $scheme, string $album, string $displayName, string $id, string $type)
+    public function __construct(private readonly string $scheme, private readonly string $album, private readonly string $displayName, private readonly string $id, private readonly string $type)
     {
-        $this->scheme = $scheme;
-        $this->album = $album;
-        $this->displayName = $displayName;
-        $this->id = $id;
-        $this->type = $type;
     }
 
     public function getAlbum(): string

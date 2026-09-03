@@ -18,7 +18,7 @@ final class FileReferenceRepository
 {
     private const TABLE_NAME = 'sys_file_reference';
 
-    public function getFileReferenzesByFileUid(int $uid, int $deletedStatus = 0): ?array
+    public function getFileReferenzesByFileUid(int $uid, int $deletedStatus = 0): array
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
 
