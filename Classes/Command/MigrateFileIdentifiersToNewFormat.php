@@ -28,11 +28,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class MigrateFileIdentifiersToNewFormat extends Command
 {
-    private StorageRepository $storageRepository;
-
-    public function __construct(StorageRepository $storageRepository)
+    public function __construct(private readonly StorageRepository $storageRepository)
     {
-        $this->storageRepository = $storageRepository;
         parent::__construct();
     }
 

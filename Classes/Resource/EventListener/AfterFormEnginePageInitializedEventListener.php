@@ -13,6 +13,7 @@ namespace Fairway\CantoSaasFal\Resource\EventListener;
 
 use Fairway\CantoSaasFal\Resource\Metadata\Exporter;
 use Psr\Http\Message\ServerRequestInterface;
+use ReflectionClass;
 use TYPO3\CMS\Backend\Controller\EditDocumentController;
 use TYPO3\CMS\Backend\Controller\Event\AfterFormEnginePageInitializedEvent;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -51,9 +52,8 @@ final class AfterFormEnginePageInitializedEventListener
 
     public function accessProtectedDataProperty(EditDocumentController $controller)
     {
-        $reflection = new \ReflectionClass($controller);
+        $reflection = new ReflectionClass($controller);
         $property = $reflection->getProperty('data');
-        $property->setAccessible(true);
         return $property->getValue($controller);
     }
 }

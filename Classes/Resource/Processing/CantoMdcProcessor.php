@@ -18,15 +18,10 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\Processing\ProcessorInterface;
 use TYPO3\CMS\Core\Resource\Processing\TaskInterface;
 
-final class CantoMdcProcessor implements ProcessorInterface
+final readonly class CantoMdcProcessor implements ProcessorInterface
 {
-    private CantoRepository $cantoRepository;
-    private MdcUrlGenerator $mdcUrlGenerator;
-
-    public function __construct(CantoRepository $cantoRepository, MdcUrlGenerator $mdcUrlGenerator)
+    public function __construct(private CantoRepository $cantoRepository, private MdcUrlGenerator $mdcUrlGenerator)
     {
-        $this->cantoRepository = $cantoRepository;
-        $this->mdcUrlGenerator = $mdcUrlGenerator;
     }
 
     /**

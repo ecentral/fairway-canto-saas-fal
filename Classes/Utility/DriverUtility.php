@@ -9,6 +9,8 @@
 
 namespace Fairway\CantoSaasFal\Utility;
 
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
 class DriverUtility
@@ -16,8 +18,8 @@ class DriverUtility
     public static function getDriver(): string
     {
         return (new Typo3Version())->getMajorVersion() < 13
-            ? \Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12::class
-            : \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class;
+            ? CantoDriverV12::class
+            : CantoDriver::class;
     }
 
 }

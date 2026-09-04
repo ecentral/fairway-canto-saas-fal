@@ -20,14 +20,8 @@ use TYPO3\CMS\Core\SingletonInterface;
 
 class HandleMultipleFolders implements SingletonInterface
 {
-    protected FileRepository $fileRepository;
-
-    protected CantoAlbumRepository $albumRepository;
-
-    public function __construct(FileRepository $fileRepository, CantoAlbumRepository $albumRepository)
+    public function __construct(protected FileRepository $fileRepository, protected CantoAlbumRepository $albumRepository)
     {
-        $this->fileRepository = $fileRepository;
-        $this->albumRepository = $albumRepository;
     }
 
     public function afterFileAddedToIndexEvent(AfterFileAddedToIndexEvent $event): void

@@ -19,20 +19,8 @@ use TYPO3\CMS\Core\Registry;
 
 class DataHandlerHooks
 {
-    protected Registry $registry;
-
-    protected FrontendInterface $cantoFolderCache;
-
-    protected FrontendInterface $cantoFileCache;
-
-    public function __construct(
-        Registry $registry,
-        FrontendInterface $cantoFolderCache,
-        FrontendInterface $cantoFileCache
-    ) {
-        $this->registry = $registry;
-        $this->cantoFolderCache = $cantoFolderCache;
-        $this->cantoFileCache = $cantoFileCache;
+    public function __construct(protected Registry $registry, protected FrontendInterface $cantoFolderCache, protected FrontendInterface $cantoFileCache)
+    {
     }
 
     public function processDatamap_afterAllOperations(DataHandler $dataHandler): void
@@ -42,7 +30,7 @@ class DataHandlerHooks
 
     protected function clearCantoCache(DataHandler $dataHandler): void
     {
-        foreach ($dataHandler->datamap ?? [] as $table => $data) {
+        foreach ($dataHandler->datamap as $table => $data) {
             if ($table === 'sys_file_storage') {
                 foreach ($data as $uid => $values) {
                     if (($values['driver'] ?? '') === DriverUtility::getDriver()::DRIVER_NAME) {

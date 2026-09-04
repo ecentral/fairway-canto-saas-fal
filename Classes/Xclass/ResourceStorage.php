@@ -33,7 +33,7 @@ class ResourceStorage extends \TYPO3\CMS\Core\Resource\ResourceStorage
         return parent::getFileIndexRepository();
     }
 
-    public function checkFolderActionPermission($action, Folder $folder = null)
+    public function checkFolderActionPermission($action, ?Folder $folder = null)
     {
         if ($folder !== null && $action === 'writeFolder' && $this->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             return CantoUtility::getSchemeFromCombinedIdentifier($folder->getIdentifier()) !== 'folder';
@@ -53,8 +53,8 @@ class ResourceStorage extends \TYPO3\CMS\Core\Resource\ResourceStorage
     public function streamFile(
         FileInterface $file,
         bool $asDownload = false,
-        string $alternativeFilename = null,
-        string $overrideMimeType = null
+        ?string $alternativeFilename = null,
+        ?string $overrideMimeType = null
     ): ResponseInterface {
         if (!$this->driver instanceof StreamableDriverInterface) {
             return $this->getPseudoStream($file, $asDownload, $alternativeFilename, $overrideMimeType);
@@ -71,6 +71,6 @@ class ResourceStorage extends \TYPO3\CMS\Core\Resource\ResourceStorage
         if (is_callable([$file->getStorage()->getDriver(), 'streamFile'])) {
             return $file->getStorage()->getDriver()->streamFile($file->getIdentifier(), $properties);
         }
-        throw new NotImplementedMethodException('streamFile has not been implemented for Driver ' . get_class($file->getStorage()->getDriver()));
+        throw new NotImplementedMethodException('streamFile has not been implemented for Driver ' . $file->getStorage()->getDriver()::class);
     }
 }

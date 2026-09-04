@@ -18,7 +18,7 @@ final class FileRepository
 {
     private const TABLE_NAME = 'sys_file';
 
-    public function updateModificationDate(int $uid, int $modification_date = 0): ?int
+    public function updateModificationDate(int $uid, int $modification_date = 0): int
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
 

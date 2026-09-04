@@ -17,14 +17,8 @@ use TYPO3\CMS\Core\SingletonInterface;
 
 class CantoAlbumRepository implements SingletonInterface
 {
-    protected string $table;
-
-    protected ConnectionPool $connectionPool;
-
-    public function __construct(string $table, ConnectionPool $connectionPool)
+    public function __construct(protected string $table, protected ConnectionPool $connectionPool)
     {
-        $this->table = $table;
-        $this->connectionPool = $connectionPool;
     }
 
     public function updateAlbumsForFileUid(int $fileUid, array $albumIdentifiers): void

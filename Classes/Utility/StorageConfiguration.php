@@ -13,10 +13,8 @@ namespace Fairway\CantoSaasFal\Utility;
 
 class StorageConfiguration
 {
-    protected $configuration;
-    public function __construct($storageConfiguration)
+    public function __construct(protected $configuration)
     {
-        $this->configuration = $storageConfiguration;
     }
 
     public function getRootFolderScheme()

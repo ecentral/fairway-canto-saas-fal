@@ -17,18 +17,11 @@ final class BeforeLocalFileProcessingEvent
 {
     private const PREVIEW_IMAGE_FILE_EXTENSION = 'jpg';
     private const DEFAULT_IMAGE_FILE_EXTENSION = 'png';
-
-    private array $fileData;
-    private bool $preview;
     private ?string $sourcePath = null;
     private ?string $fileExtension = null;
-    private string $scheme;
 
-    public function __construct(array $fileData, string $scheme, bool $preview)
+    public function __construct(private array $fileData, private readonly string $scheme, private readonly bool $preview)
     {
-        $this->fileData = $fileData;
-        $this->preview = $preview;
-        $this->scheme = $scheme;
     }
 
     public function getFileData(): array

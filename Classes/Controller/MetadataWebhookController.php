@@ -21,13 +21,8 @@ use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 
 final class MetadataWebhookController extends ActionController
 {
-    private ServerRequest $serverRequest;
-    private ExtensionConfiguration $extensionConfiguration;
-
-    public function __construct(ServerRequest $serverRequest, ExtensionConfiguration $extensionConfiguration)
+    public function __construct(private readonly ServerRequest $serverRequest, private readonly ExtensionConfiguration $extensionConfiguration)
     {
-        $this->serverRequest = $serverRequest;
-        $this->extensionConfiguration = $extensionConfiguration;
     }
 
     public function canProcessRequest(RequestInterface $request): bool
@@ -42,19 +37,12 @@ final class MetadataWebhookController extends ActionController
         $assetVersionUpdate = $this->extensionConfiguration->get('canto_saas_fal', 'newversion_hook_token');
         $assetDeletion = $this->extensionConfiguration->get('canto_saas_fal', 'deletion_hook_token');
 
-        switch ($json['secure_token']) {
-            case $metadataToken:
-                $type = IncomingWebhookEvent::METADATA_UPDATE;
-                break;
-            case $assetVersionUpdate:
-                $type = IncomingWebhookEvent::ASSET_VERSION_UPDATE;
-                break;
-            case $assetDeletion:
-                $type = IncomingWebhookEvent::ASSET_DELETION;
-                break;
-            default:
-                $type = IncomingWebhookEvent::CUSTOM;
-        }
+        $type = match ($json['secure_token']) {
+            $metadataToken => IncomingWebhookEvent::METADATA_UPDATE,
+            $assetVersionUpdate => IncomingWebhookEvent::ASSET_VERSION_UPDATE,
+            $assetDeletion => IncomingWebhookEvent::ASSET_DELETION,
+            default => IncomingWebhookEvent::CUSTOM,
+        };
         $event = IncomingWebhookEvent::fromJsonArray($json, $type);
 
         if ($type === IncomingWebhookEvent::CUSTOM) {
@@ -65,7 +53,7 @@ final class MetadataWebhookController extends ActionController
 
         try {
             return json_encode(['success' => true, 'type' => $type], JSON_THROW_ON_ERROR);
-        } catch (\Exception $exception) {
+        } catch (\Exception) {
             // currently silenced, canto webhooks dont evaluate the response either way @todo add logging
             return '';
         }
