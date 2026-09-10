@@ -192,7 +192,8 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                         $fileData['name']
                     );
                 }
-                $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, $file->getMimeType() ?? '', false);
+                $mimeType = $file?->getMimeType() ?? $fileData['default']['Content Type'] ?? '';
+                $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, $mimeType, false);
                 if ($mdcDocumentType === 'document' || $mdcDocumentType === 'video' || $mdcDocumentType === 'image') {
                     if (!empty($this->settings['append_seo_filename'])) {
                         $url .= ($fileData['name'] ?? '') . '?content-disposition=inline';
