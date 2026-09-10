@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Browser;
 
+use Exception;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -147,7 +148,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '12.0.0', '<
         {
             $domain = $this->storage->getConfiguration()['cantoDomain'] ?? '';
             if (!is_string($domain) || $domain === '') {
-                throw new \Exception('Pixelboxx-Domain does not seem to be configured for %d', $this->storage->getUid());
+                throw new Exception('Pixelboxx-Domain does not seem to be configured for %d', $this->storage->getUid());
             }
             return $domain;
         }

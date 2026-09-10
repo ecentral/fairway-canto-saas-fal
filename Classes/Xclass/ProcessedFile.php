@@ -9,7 +9,10 @@
 
 namespace Fairway\CantoSaasFal\Xclass;
 
+use Exception;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\ProcessedFile as CoreProcessedFile;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class ProcessedFile extends CoreProcessedFile
 {
@@ -24,17 +27,17 @@ class ProcessedFile extends CoreProcessedFile
         if ($this->hasProperty('processing_url') && $this->getProperty('processing_url')) {
             try {
                 $url = $this->getProperty('processing_url');
-                $tempDir = \TYPO3\CMS\Core\Core\Environment::getVarPath() . '/transient/';
+                $tempDir = Environment::getVarPath() . '/transient/';
                 if (!is_dir($tempDir)) {
-                    \TYPO3\CMS\Core\Utility\GeneralUtility::mkdir_deep($tempDir);
+                    GeneralUtility::mkdir_deep($tempDir);
                 }
 
                 $tempFile = $tempDir . 'canto_' . md5($url) . '.' . $this->getExtension();
 
                 if (!file_exists($tempFile)) {
-                    $content = \TYPO3\CMS\Core\Utility\GeneralUtility::getUrl($url);
+                    $content = GeneralUtility::getUrl($url);
                     if ($content !== false) {
-                        \TYPO3\CMS\Core\Utility\GeneralUtility::writeFile($tempFile, $content);
+                        GeneralUtility::writeFile($tempFile, $content);
 
                         $this->updateProperties(['local_temp_file' => $tempFile]);
                     }
@@ -43,7 +46,7 @@ class ProcessedFile extends CoreProcessedFile
                 if (file_exists($tempFile)) {
                     return $tempFile;
                 }
-            } catch (\Exception $e) {
+            } catch (Exception) {
             }
         }
 

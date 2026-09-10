@@ -82,6 +82,10 @@ parameters:
       count: 1
       path: Classes/Xclass/FileListController.php
     -
+      message: "#^PHPDoc tag @var with type TYPO3\\\\CMS\\\\Backend\\\\View\\\\BackendTemplateView is not subtype of native type TYPO3\\\\CMS\\\\Backend\\\\Template\\\\ModuleTemplate\\|null\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
       message: "#^Call to method getModuleTemplate\\(\\) on an unknown class TYPO3\\\\CMS\\\\Backend\\\\View\\\\BackendTemplateView\\.$#"
       count: 2
       path: Classes/Xclass/FileListController.php

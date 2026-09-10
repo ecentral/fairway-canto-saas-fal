@@ -35,11 +35,8 @@ class CantoAssetBrowserController
 
     public const SEARCH_IN_FIELD = 'filename';
 
-    protected StorageRepository $storageRepository;
-
-    public function __construct(StorageRepository $storageRepository)
+    public function __construct(protected StorageRepository $storageRepository)
     {
-        $this->storageRepository = $storageRepository;
     }
 
     /**

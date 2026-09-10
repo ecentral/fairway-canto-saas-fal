@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Driver;
 
+use Exception;
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
 use Fairway\CantoSaasApi\Endpoint\Authorization\NotAuthorizedException;
 use Fairway\CantoSaasApi\Http\InvalidResponseException;
@@ -21,12 +22,16 @@ use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Psr\Http\Message\ResponseInterface;
+use RecursiveArrayIterator;
+use RecursiveIteratorIterator;
+use Throwable;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
+use TYPO3\CMS\Core\Resource\Capabilities;
 use TYPO3\CMS\Core\Resource\Driver\AbstractDriver;
 use TYPO3\CMS\Core\Resource\Driver\StreamableDriverInterface;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
@@ -81,14 +86,14 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             $this->cantoRepository = GeneralUtility::makeInstance(CantoRepository::class);
             try {
                 $this->cantoRepository->initialize($this->storageUid, $this->configuration);
-            } catch (AuthorizationFailedException $e) {
+            } catch (AuthorizationFailedException) {
                 echo 'Append Canto Fal Driver configuration.';
             }
         }
         $this->mdcUrlGenerator = GeneralUtility::makeInstance(MdcUrlGenerator::class);
     }
 
-    public function mergeConfigurationCapabilities($capabilities): \TYPO3\CMS\Core\Resource\Capabilities
+    public function mergeConfigurationCapabilities($capabilities): Capabilities
     {
         $this->capabilities = $capabilities;
         return $this->capabilities;
@@ -169,7 +174,8 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                     $fileData['name']
                 );
             }
-            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, $file->getMimeType() ?? '', false);
+            $mimeType = $file?->getMimeType() ?? $fileData['default']['Content Type'] ?? '';
+            $url = $this->cantoRepository->generateMdcUrl($fileIdentifier, $mdcDocumentType, $mimeType, false);
             if ($mdcDocumentType === 'document' || $mdcDocumentType === 'video' || $mdcDocumentType === 'image') {
                 if (!empty($this->settings['append_seo_filename'])) {
                     $url .= ($fileData['name'] ?? '') . '?content-disposition=inline';
@@ -215,7 +221,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
         $explicitFolderIdentifier = CantoUtility::getIdFromCombinedIdentifier($folderIdentifier);
         try {
             $result = $this->cantoRepository->getFolderDetails($scheme, $explicitFolderIdentifier);
-        } catch (FolderDoesNotExistException $e) {
+        } catch (FolderDoesNotExistException) {
             return false;
         }
         return !empty($result);
@@ -295,13 +301,13 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                 }
                 if ($parentScheme === CantoUtility::SCHEME_FOLDER) {
                     $albumDetails = $this->cantoRepository->getFolderDetails(CantoUtility::SCHEME_ALBUM, (string)$album['id']);
-                    $idPath = str_getcsv((string)($albumDetails['idPath'] ?? ''), '/');
+                    $idPath = str_getcsv((string)($albumDetails['idPath'] ?? ''), '/', escape: '\\');
                     if (in_array($parentId, $idPath, true)) {
                         return true;
                     }
                 }
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable) {
             return false;
         }
 
@@ -330,11 +336,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                     return true;
                 }
                 $folderDetails = $this->cantoRepository->getFolderDetails($targetScheme, $targetId);
-                $idPath = str_getcsv((string)($folderDetails['idPath'] ?? ''), '/');
+                $idPath = str_getcsv((string)($folderDetails['idPath'] ?? ''), '/', escape: '\\');
                 if (in_array($parentId, $idPath, true)) {
                     return true;
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable) {
                 return false;
             }
         }
@@ -346,7 +352,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                 ->libraryTree()
                 ->getTree($request)
                 ->getResults();
-        } catch (NotAuthorizedException|InvalidResponseException $e) {
+        } catch (NotAuthorizedException|InvalidResponseException) {
             return false;
         }
 
@@ -449,7 +455,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
                 return $this->folderExistsInFolder($identifier, $folderIdentifier);
             }
             return $this->fileExistsInFolder($identifier, $folderIdentifier);
-        } catch (\Exception $e) {
+        } catch (Exception) {
             if ($identifierScheme === 'folder' || $identifierScheme === 'album') {
                 return true;
             }
@@ -715,7 +721,7 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             $folderTree = $folderTree[$this->rootFolderIdentifier] ?? $folderTree;
         } else {
             $folderInformation = $this->cantoRepository->getFolderDetails($scheme, $explicitFolderIdentifier);
-            $idPathSegments = str_getcsv($folderInformation['idPath'], '/');
+            $idPathSegments = str_getcsv($folderInformation['idPath'], '/', escape: '\\');
             $lastSegmentIndex = count($idPathSegments) - 1;
             array_walk(
                 $idPathSegments,
@@ -733,11 +739,11 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             $idPath = implode('/', $idPathSegments);
             try {
                 $folderTree = ArrayUtility::getValueByPath($folderTree, $idPath);
-            } catch (MissingArrayPathException $e) {
+            } catch (MissingArrayPathException) {
             }
         }
         if ($recursive) {
-            $iterator = new \RecursiveIteratorIterator(new \RecursiveArrayIterator($folderTree), \RecursiveIteratorIterator::SELF_FIRST);
+            $iterator = new RecursiveIteratorIterator(new RecursiveArrayIterator($folderTree), RecursiveIteratorIterator::SELF_FIRST);
             $folderTree = iterator_to_array($iterator, true);
         }
 
@@ -808,15 +814,12 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
 
     protected function mapSortBy(string $sortBy): string
     {
-        switch ($sortBy) {
-            case 'name':
-                return SearchFolderRequest::SORT_BY_NAME;
-            case 'fileext':
-                return SearchFolderRequest::SORT_BY_SCHEME;
-            case 'size':
-                return SearchFolderRequest::SORT_BY_SIZE;
-        }
-        return SearchFolderRequest::SORT_BY_TIME;
+        return match ($sortBy) {
+            'name' => SearchFolderRequest::SORT_BY_NAME,
+            'fileext' => SearchFolderRequest::SORT_BY_SCHEME,
+            'size' => SearchFolderRequest::SORT_BY_SIZE,
+            default => SearchFolderRequest::SORT_BY_TIME,
+        };
     }
 
     protected function buildRootFolderIdentifier(): string

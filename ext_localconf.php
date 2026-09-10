@@ -7,16 +7,37 @@
  * LICENSE file that was distributed with this source code.
  */
 
+use Fairway\CantoSaasFal\Browser\CantoAssetBrowser;
+use Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12;
+use Fairway\CantoSaasFal\Controller\MetadataWebhookController;
+use Fairway\CantoSaasFal\Form\Container\FileControlContainer;
+use Fairway\CantoSaasFal\Form\Container\FileControlContainerV12;
+use Fairway\CantoSaasFal\Hooks\DataHandlerHooks;
+use Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware;
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
+use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
+use Fairway\CantoSaasFal\Resource\Processing\CantoMdcProcessor;
+use Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessor;
+use TYPO3\CMS\Backend\Form\Container\FilesControlContainer;
+use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
+use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Driver\DriverRegistry;
 use TYPO3\CMS\Core\Resource\Index\ExtractorRegistry;
+use TYPO3\CMS\Core\Resource\Index\Indexer;
+use TYPO3\CMS\Core\Resource\ProcessedFile;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
+use TYPO3\CMS\Filelist\Controller\FileListController;
 
-$currentTypo3MajorVersion = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion();
+$currentTypo3MajorVersion = GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion();
 
 $driverClass = $currentTypo3MajorVersion < 13
-    ? \Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12::class
-    : \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::class;
+    ? CantoDriverV12::class
+    : CantoDriver::class;
 // Driver
 
 $driverRegistry = GeneralUtility::makeInstance(DriverRegistry::class);
@@ -28,7 +49,7 @@ $driverRegistry->registerDriverClass(
 );
 // Register canto specific file processors.
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['processors']['CantoPreviewProcessor'] = [
-    'className' => \Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessor::class,
+    'className' => CantoPreviewProcessor::class,
     'before' => [
         'SvgImageProcessor',
     ],
@@ -41,58 +62,58 @@ ExtensionManagementUtility::addTypoScript(
 );
 
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['processors']['CantoMdcProcessor'] = [
-    'className' => \Fairway\CantoSaasFal\Resource\Processing\CantoMdcProcessor::class,
+    'className' => CantoMdcProcessor::class,
     'before' => ['LocalImageProcessor'],
 ];
 
 // Register XClasses to handle multi folder assignments.
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\TYPO3\CMS\Core\Resource\ResourceStorage::class] = [
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][ResourceStorage::class] = [
     'className' => \Fairway\CantoSaasFal\Xclass\ResourceStorage::class,
 ];
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\TYPO3\CMS\Core\Resource\Index\Indexer::class] = [
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][Indexer::class] = [
     'className' => \Fairway\CantoSaasFal\Xclass\Indexer::class,
 ];
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\TYPO3\CMS\Filelist\Controller\FileListController::class] = [
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][FileListController::class] = [
     'className' => \Fairway\CantoSaasFal\Xclass\FileListController::class,
 ];
 
 // Hooks
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][1627626213]
-    = \Fairway\CantoSaasFal\Hooks\DataHandlerHooks::class;
+    = DataHandlerHooks::class;
 
 if ($currentTypo3MajorVersion < 13) {
 
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
-        'nodeName' => \TYPO3\CMS\Backend\Form\Container\FilesControlContainer::NODE_TYPE_IDENTIFIER,
+        'nodeName' => FilesControlContainer::NODE_TYPE_IDENTIFIER,
         'priority' => 100,
-        'class' => \Fairway\CantoSaasFal\Form\Container\FileControlContainerV12::class,
+        'class' => FileControlContainerV12::class,
     ];
 
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
-        = \Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12::class;
+        = CantoAssetBrowserV12::class;
 }
 
 if ($currentTypo3MajorVersion >= 12) {
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Backend\Form\Container\FilesControlContainer::class] = [
-        'className' => Fairway\CantoSaasFal\Form\Container\FileControlContainer::class,
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][FilesControlContainer::class] = [
+        'className' => FileControlContainer::class,
     ];
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
-        = \Fairway\CantoSaasFal\Browser\CantoAssetBrowser::class;
+        = CantoAssetBrowser::class;
 }
 
 $extractorRegistry = GeneralUtility::makeInstance(ExtractorRegistry::class);
-$extractorRegistry->registerExtractionService(\Fairway\CantoSaasFal\Resource\Metadata\Extractor::class);
+$extractorRegistry->registerExtractionService(Extractor::class);
 unset($extractorRegistry);
 
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Core\Resource\ProcessedFile::class] = [
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][ProcessedFile::class] = [
     'className' => Fairway\CantoSaasFal\Xclass\ProcessedFile::class,
 ];
 
 // Register files and folder information cache
 if (!is_array($GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['canto_saas_fal_folder'] ?? null)) {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['canto_saas_fal_folder'] = [
-        'backend' => \TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend::class,
-        'frontend' => \TYPO3\CMS\Core\Cache\Frontend\VariableFrontend::class,
+        'backend' => Typo3DatabaseBackend::class,
+        'frontend' => VariableFrontend::class,
         'groups' => [
             'system',
             'canto',
@@ -104,8 +125,8 @@ if (!is_array($GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations
 }
 if (!is_array($GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['canto_saas_fal_file'] ?? null)) {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['canto_saas_fal_file'] = [
-        'backend' => \TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend::class,
-        'frontend' => \TYPO3\CMS\Core\Cache\Frontend\VariableFrontend::class,
+        'backend' => Typo3DatabaseBackend::class,
+        'frontend' => VariableFrontend::class,
         'groups' => [
             'system',
             'canto',
@@ -127,21 +148,21 @@ if ($GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext']) {
     $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] .= ',eps';
 }
 
-\TYPO3\CMS\Extbase\Utility\ExtensionUtility::configurePlugin(
+ExtensionUtility::configurePlugin(
     'canto_saas_fal',
     'metadataWebhook',
     [
-        \Fairway\CantoSaasFal\Controller\MetadataWebhookController::class => 'index',
+        MetadataWebhookController::class => 'index',
     ],
     [
-        \Fairway\CantoSaasFal\Controller\MetadataWebhookController::class => 'index',
+        MetadataWebhookController::class => 'index',
     ],
 );
 
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][TYPO3\CMS\Core\Resource\ResourceStorage::class] = [
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][ResourceStorage::class] = [
     'className' => Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorage::class,
 ];
 
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['middleware'][\Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class] = [
-    'target' => \Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware::class,
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['middleware'][RequestCantoMiddleware::class] = [
+    'target' => RequestCantoMiddleware::class,
 ];

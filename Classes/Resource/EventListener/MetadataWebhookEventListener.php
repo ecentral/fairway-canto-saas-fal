@@ -19,17 +19,10 @@ use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
-final class MetadataWebhookEventListener
+final readonly class MetadataWebhookEventListener
 {
-    private Extractor $metadataExtractor;
-    private ResourceFactory $resourceFactory;
-    private StorageRepository $storageRepository;
-
-    public function __construct(Extractor $metadataExtractor, ResourceFactory $resourceFactory, StorageRepository $storageRepository)
+    public function __construct(private Extractor $metadataExtractor, private ResourceFactory $resourceFactory, private StorageRepository $storageRepository)
     {
-        $this->metadataExtractor = $metadataExtractor;
-        $this->resourceFactory = $resourceFactory;
-        $this->storageRepository = $storageRepository;
     }
 
     public function __invoke(IncomingWebhookEvent $event)

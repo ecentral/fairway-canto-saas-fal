@@ -16,7 +16,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -47,7 +46,6 @@ final class RemoveMdcPrefixForFilesCommand extends Command
 
         foreach ($fileRows as $fileRow) {
             $file = $resourceFactory->getFileObject((int)$fileRow['uid'], $fileRow);
-            assert($file instanceof File);
             if ($file->getStorage()->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME) {
                 continue;
             }

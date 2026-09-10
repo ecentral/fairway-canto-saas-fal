@@ -27,9 +27,7 @@ class CantoFileIndexRepository extends FileIndexRepository
     {
         parent::__construct($eventDispatcher);
         $this->fieldsWithTableNamePrefix = array_map(
-            function ($fieldName) {
-                return sprintf('%s.%s', $this->table, $fieldName);
-            },
+            fn ($fieldName) => sprintf('%s.%s', $this->table, $fieldName),
             $this->fields
         );
     }
@@ -126,7 +124,7 @@ class CantoFileIndexRepository extends FileIndexRepository
             ->groupBy($this->table . '.uid');
 
         if (isset($fileName)) {
-            $nameParts = str_getcsv($fileName, ' ');
+            $nameParts = str_getcsv($fileName, ' ', escape: '\\');
             foreach ($nameParts as $part) {
                 $part = trim($part);
                 if ($part !== '') {

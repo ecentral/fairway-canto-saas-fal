@@ -24,21 +24,17 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class FileControlContainer extends FilesControlContainerCore
 {
-    // Inject InlineStackProcessor
-    protected InlineStackProcessor $inlineStackProcessor;
-
     public function __construct(
         IconFactory $iconFactory,
-        InlineStackProcessor $inlineStackProcessor,
+        protected InlineStackProcessor $inlineStackProcessor,
         EventDispatcherInterface $eventDispatcher,
         OnlineMediaHelperRegistry $onlineMediaHelperRegistry,
         DefaultUploadFolderResolver $defaultUploadFolderResolver,
         HashService $hashService,
     ) {
-        $this->inlineStackProcessor = $inlineStackProcessor;
         parent::__construct(
             $iconFactory,
-            $inlineStackProcessor,
+            $this->inlineStackProcessor,
             $eventDispatcher,
             $onlineMediaHelperRegistry,
             $defaultUploadFolderResolver,

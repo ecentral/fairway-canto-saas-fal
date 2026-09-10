@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Command;
 
+use Fairway\CantoSaasFal\Domain\Repository\FileRepository;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Traits\ClearsCantoFileCacheTrait;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
@@ -18,6 +19,7 @@ use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\Connection;
@@ -38,16 +40,11 @@ final class UpdateImageAssetsUsedInFrontendCommand extends Command
     private const API_PAUSE_SECONDS = 60;
     private const PROGRESS_EVERY = 100;
 
-    private Extractor $metadataExtractor;
-    private StorageRepository $storageRepository;
-
     public function __construct(
-        Extractor $metadataExtractor,
-        StorageRepository $storageRepository,
+        private Extractor $metadataExtractor,
+        private StorageRepository $storageRepository,
         FrontendInterface $cantoFileCache
     ) {
-        $this->metadataExtractor = $metadataExtractor;
-        $this->storageRepository = $storageRepository;
         $this->cantoFileCache = $cantoFileCache;
         parent::__construct();
     }
@@ -66,7 +63,7 @@ EOF
     public function execute(InputInterface $input, OutputInterface $output): int
     {
         $cacheManager = GeneralUtility::makeInstance(CacheManager::class);
-        $cantoFileRepository = GeneralUtility::makeInstance(\Fairway\CantoSaasFal\Domain\Repository\FileRepository::class);
+        $cantoFileRepository = GeneralUtility::makeInstance(FileRepository::class);
 
         $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
         assert($processedFileRepository instanceof ProcessedFileRepository);
@@ -99,7 +96,6 @@ EOF
 
                 try {
                     $file = $resourceFactory->getFileObject($lastUid, $fileRow);
-                    assert($file instanceof File);
 
                     $fetchedDataForFile = $this->metadataExtractor->fetchDataForFile($file, false);
                     if (!isset($fetchedDataForFile['default'])) {
@@ -142,7 +138,7 @@ EOF
                         sleep(self::API_PAUSE_SECONDS);
                         $apiCounter = 0;
                     }
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     $output->writeln(sprintf(
                         'File UID %d failed: %s',
                         $lastUid,
