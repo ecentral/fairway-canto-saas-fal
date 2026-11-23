@@ -12,7 +12,7 @@ The Canto integration uses this concept to make assets from the DAM available wi
 For more information about TYPO3 file management, see:
 
 * `File storages – TYPO3 Explained <https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Fal/Administration/Storages.html>`__
-* `More about file mounts – TYPO3 Explained <https://docs.typo3.org/m/typo3/reference-coreapi/11.5/en-us/ApiOverview/Backend/AccessControl/MoreAboutFileMounts/Index.html>`__
+* `More about file mounts – TYPO3 Explained <https://docs.typo3.org/m/typo3/reference-coreapi/13.4/en-us/ApiOverview/Backend/AccessControl/MoreAboutFileMounts/Index.html>`__
 * `TYPO3 backend user groups – Getting Started <https://docs.typo3.org/m/typo3/tutorial-getting-started/main/en-us/Administration/BackendUsers/Groups.html>`__
 
 Setting Up a Canto DAM Storage
