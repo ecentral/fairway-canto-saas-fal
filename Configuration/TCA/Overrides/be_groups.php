@@ -7,19 +7,22 @@
  * LICENSE file that was distributed with this source code.
  */
 
+use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+/*
+ * This file is part of the "canto_saas_fal" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
 $cantoFilePermissions = [
     'canto_file_permission_read' => 'Canto Files: Read',
-    'canto_file_permission_write' => 'Canto Files: Write',
-    'canto_file_permission_add' => 'Canto Files: Add',
-    'canto_file_permission_rename' => 'Canto Files: Rename',
-    //'canto_file_permission_replace' => 'Canto Files: Replace', //@TODO append replace function to cantodriver
-    //'canto_file_permission_move' => 'Canto Files: Move', //@TODO append move function to cantodriver
-    //'canto_file_permission_copy' => 'Canto Files: Copy', //@TODO append copy function to cantodriver
-    'canto_file_permission_delete' => 'Canto Files: Delete',
-    'canto_file_permission_editmeta' => 'Canto Files: Edit Meta Data',
+    'canto_file_permission_copy' => 'Canto Folder: Copy',
 ];
 
-if (\TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion() > 11) {
+if (GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion() > 11) {
     $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['items'][] = [
         'label' => 'Canto Files',
         'value' => '--div--',
@@ -46,7 +49,7 @@ foreach ($cantoFilePermissions as $permissionKey => $label) {
     $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['columnsOverrides'][$permissionKey] = [
         'label' => $label,
     ];
-    if (\TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion() > 11) {
+    if (GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion() > 11) {
         // items
         $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['items'][] = [
             'label' => $label,
@@ -68,15 +71,9 @@ foreach ($cantoFilePermissions as $permissionKey => $label) {
 
 $cantoFolderPermissions = [
     'canto_folder_permission_read' => 'Canto Folder: Read',
-    'canto_folder_permission_write' => 'Canto Folder: Write',
-    'canto_folder_permission_add' => 'Canto Folder: Add',
-    //'canto_folder_permission_rename' => 'Canto Folder: Rename', //@TODO Rename folder implement function
-    //'canto_folder_permission_move' => 'Canto Folder: Move', //@TODO append move function to cantodriver
-    //'canto_folder_permission_copy' => 'Canto Folder: Copy', //@TODO append copy function to cantodriver
-    'canto_folder_permission_delete' => 'Canto Folder: Delete',
-    'canto_folder_permission_recursive' => 'Canto Folder: Recursive Delete',
+    'canto_folder_permission_copy' => 'Canto Folder: Copy',
 ];
-if (\TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion() > 11) {
+if (GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion() > 11) {
     $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['items'][] = [
         'label' => 'Canto Folder',
         'value' => '--div--',
@@ -103,7 +100,7 @@ foreach ($cantoFolderPermissions as $permissionKey => $label) {
     $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['columnsOverrides'][$permissionKey] = [
         'label' => $label,
     ];
-    if (\TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(\TYPO3\CMS\Core\Information\Typo3Version::class)->getMajorVersion() > 11) {
+    if (GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion() > 11) {
         // items
         $GLOBALS['TCA']['be_groups']['columns']['file_permissions']['config']['items'][] = [
             'label' => $label,

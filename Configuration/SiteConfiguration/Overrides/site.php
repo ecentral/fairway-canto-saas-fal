@@ -7,25 +7,10 @@
  * LICENSE file that was distributed with this source code.
  */
 
-$GLOBALS['SiteConfiguration']['site']['columns']['canto_enabled_asset_picker'] = [
-    'label' => 'Enable canto asset picker',
-    'onChange' => 'reload',
-    'config' => [
-        'type' => 'check',
-        'renderType' => 'checkboxToggle',
-        'default' => 0,
-        'items' => [
-            [
-                0 => '',
-                1 => ''
-            ]
-        ]
-    ],
-];
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 
 $GLOBALS['SiteConfiguration']['site']['columns']['canto_asset_picker_storage'] = [
     'label' => 'Default storage to use',
-    'displayCond' => 'FIELD:canto_enabled_asset_picker:=:1',
     'config' => [
         'type' => 'select',
         'renderType' => 'selectSingle',
@@ -34,26 +19,10 @@ $GLOBALS['SiteConfiguration']['site']['columns']['canto_asset_picker_storage'] =
         ],
         'foreign_table' => 'sys_file_storage',
         'foreign_table_where' => 'AND deleted = 0 AND driver = "'
-            . \Fairway\CantoSaasFal\Resource\Driver\CantoDriver::DRIVER_NAME . '"',
+            . DriverUtility::getDriver()::DRIVER_NAME . '"',
         'default' => 0,
     ],
 ];
 
-$GLOBALS['SiteConfiguration']['site']['columns']['canto_mdc_enabled'] = [
-    'label' => 'Enable MDC usage for site',
-    'onChange' => 'reload',
-    'config' => [
-        'type' => 'check',
-        'renderType' => 'checkboxToggle',
-        'default' => true,
-        'items' => [
-            [
-                0 => true,
-                1 => false
-            ]
-        ]
-    ],
-];
-
 $GLOBALS['SiteConfiguration']['site']['types']['0']['showitem']
-    .= ',--div--;Canto,canto_enabled_asset_picker,canto_asset_picker_storage';
+    .= ',--div--;Canto,canto_asset_picker_storage';

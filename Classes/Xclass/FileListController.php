@@ -9,7 +9,9 @@
 
 namespace Fairway\CantoSaasFal\Xclass;
 
+use Exception;
 use TYPO3\CMS\Backend\Clipboard\Clipboard;
+use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\View\BackendTemplateView;
@@ -25,7 +27,7 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
      * Overriding FileListController::registerButtons to disable File-Uploads in Folders.
      * Canto only allows Files within Albums, and thus we disable that here
      *
-     * @throws \TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException
+     * @throws RouteNotFoundException
      */
     protected function registerButtons()
     {
@@ -72,7 +74,7 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                     ->setIcon($iconFactory->getIcon('actions-view-go-up', Icon::SIZE_SMALL));
                 $buttonBar->addButton($levelUpButton, ButtonBar::BUTTON_POSITION_LEFT, 1);
             }
-        } catch (\Exception $e) {
+        } catch (Exception) {
         }
 
         // Shortcut

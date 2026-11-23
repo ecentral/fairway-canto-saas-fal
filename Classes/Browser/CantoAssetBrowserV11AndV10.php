@@ -11,139 +11,150 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Browser;
 
+use Exception;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Recordlist\Browser\AbstractElementBrowser;
 use TYPO3\CMS\Recordlist\Browser\ElementBrowserInterface;
 use TYPO3\CMS\Recordlist\Tree\View\LinkParameterProviderInterface;
 
-final class CantoAssetBrowserV11AndV10 extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
-{
-    protected ResourceStorage $storage;
-
-    public const IDENTIFIER = 'cantosaasv11andv12';
-    protected string $identifier = self::IDENTIFIER;
-
-    /**
-     * @throws NoCantoStorageException
-     */
-    protected function initialize(): void
+if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '12.0.0', '<')) {
+    final class CantoAssetBrowserV11AndV10 extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
     {
-        parent::initialize();
-        $this->initializeView();
+        protected ResourceStorage $storage;
 
-        $this->initializeStorage();
-        $this->pageRenderer->loadRequireJsModule('TYPO3/CMS/CantoSaasFal/BrowseCantoAssets');
+        public const IDENTIFIER = 'cantosaasv11andv12';
+        protected string $identifier = self::IDENTIFIER;
 
-        $this->pageRenderer->addCssFile(
-            'EXT:canto_saas_fal/Resources/Public/Css/CantoAssetBrowser.css'
-        );
-    }
+        /**
+         * @throws NoCantoStorageException
+         */
+        protected function initialize(): void
+        {
+            parent::initialize();
+            $this->initializeView();
 
-    protected function getBodyTagAttributes(): array
-    {
-        return [
-            'data-mode' => 'canto',
-            'data-storage-uid' => (string)$this->storage->getUid(),
-            'data-allowed-file-extensions' => explode('|', $this->bparams)[3] ?? ''
-        ];
-    }
+            $this->initializeStorage();
+            $this->pageRenderer->loadRequireJsModule('TYPO3/CMS/CantoSaasFal/BrowseCantoAssets');
 
-    public function render(): string
-    {
-        $this->setBodyTagParameters();
-        $this->moduleTemplate->setTitle(
-            $this->getLanguageService()->sL(
-                'LLL:EXT:canto_saas_fal/Resources/Private/Language/locallang_be.xlf:canto_asset_browser.title'
-            )
-        );
-        $this->moduleTemplate->getView()->setTemplate('Search');
-        $this->moduleTemplate->getView()->assignMultiple([
-            'storage' => $this->storage,
-        ]);
-        return $this->moduleTemplate->renderContent();
-    }
-
-    /**
-     * Needs to stay to prevent error with phpstan because of wrong parent return declaration.
-     * @param mixed[] $data
-     * @return array
-     */
-    public function processSessionData($data): array
-    {
-        return [$data, false];
-    }
-
-    public function getScriptUrl(): string
-    {
-        $thisScript = (string)$this->uriBuilder->buildUriFromRoute(
-            $this->getRequest()->getAttribute('route')->getOption('_identifier')
-        );
-        return $thisScript;
-    }
-
-    public function getUrlParameters(array $values): array
-    {
-        return [
-            'mode' => 'canto',
-            'bparams' => $this->bparams
-        ];
-    }
-
-    public function isCurrentlySelectedItem(array $values): bool
-    {
-        return false;
-    }
-
-    /**
-     * @throws NoCantoStorageException
-     */
-    protected function initializeStorage(): void
-    {
-        $storageId = (int)(explode('|', $this->bparams)[5] ?? 0);
-        $this->storage = $this->findStorageById($storageId);
-    }
-
-    protected function initializeView(): void
-    {
-        $view = $this->moduleTemplate->getView();
-        $view->setLayoutRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Layouts/'
-        ]);
-        $view->setPartialRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Partials/',
-        ]);
-        $view->setTemplateRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Templates/CantoAssetBrowser/'
-        ]);
-    }
-
-    /**
-     * @throws NoCantoStorageException
-     */
-    protected function findStorageById(int $storageId): ResourceStorage
-    {
-        $storage = $this->getStorageRepository()->findByUid($storageId);
-        if ($storage === null || $storage->getDriverType() !== CantoDriver::DRIVER_NAME) {
-            throw new NoCantoStorageException('Invalid canto storage given.', 1628164687);
+            $this->pageRenderer->addCssFile(
+                'EXT:canto_saas_fal/Resources/Public/Css/CantoAssetBrowser.css'
+            );
         }
-        return $storage;
-    }
 
-    protected function getStorageRepository(): StorageRepository
-    {
-        return GeneralUtility::makeInstance(StorageRepository::class);
-    }
-
-    public function getAssetPickerDomain(): string
-    {
-        $domain = $this->storage->getConfiguration()['cantoDomain'] ?? '';
-        if (!is_string($domain) || $domain === '') {
-            throw new \Exception('Pixelboxx-Domain does not seem to be configured for %d', $this->storage->getUid());
+        protected function getBodyTagAttributes(): array
+        {
+            return [
+                'data-mode'                    => 'canto',
+                'data-storage-uid'             => (string)$this->storage->getUid(),
+                'data-allowed-file-extensions' => explode('|', $this->bparams)[3] ?? ''
+            ];
         }
-        return $domain;
+
+        public function render(): string
+        {
+            $this->setBodyTagParameters();
+            $this->moduleTemplate->setTitle(
+                $this->getLanguageService()->sL(
+                    'LLL:EXT:canto_saas_fal/Resources/Private/Language/locallang_be.xlf:canto_asset_browser.title'
+                )
+            );
+            $this->moduleTemplate->getView()->setTemplate('Search');
+            $this->moduleTemplate->getView()->assignMultiple([
+                'storage' => $this->storage,
+            ]);
+            return $this->moduleTemplate->renderContent();
+        }
+
+        /**
+         * Needs to stay to prevent error with phpstan because of wrong parent return declaration.
+         * @param mixed[] $data
+         * @return array
+         */
+        public function processSessionData($data): array
+        {
+            return [
+                $data,
+                false
+            ];
+        }
+
+        public function getScriptUrl(): string
+        {
+            $thisScript = (string)$this->uriBuilder->buildUriFromRoute(
+                $this->getRequest()->getAttribute('route')->getOption('_identifier')
+            );
+            return $thisScript;
+        }
+
+        public function getUrlParameters(array $values): array
+        {
+            return [
+                'mode'    => 'canto',
+                'bparams' => $this->bparams
+            ];
+        }
+
+        public function isCurrentlySelectedItem(array $values): bool
+        {
+            return false;
+        }
+
+        /**
+         * @throws NoCantoStorageException
+         */
+        protected function initializeStorage(): void
+        {
+            $storageId = (int)(explode('|', $this->bparams)[5] ?? 0);
+            $this->storage = $this->findStorageById($storageId);
+        }
+
+        protected function initializeView(): void
+        {
+            $view = $this->moduleTemplate->getView();
+            $view->setLayoutRootPaths([
+                100 => 'EXT:canto_saas_fal/Resources/Private/Layouts/'
+            ]);
+            $view->setPartialRootPaths([
+                100 => 'EXT:canto_saas_fal/Resources/Private/Partials/',
+            ]);
+            $view->setTemplateRootPaths([
+                100 => 'EXT:canto_saas_fal/Resources/Private/Templates/CantoAssetBrowser/'
+            ]);
+        }
+
+        /**
+         * @throws NoCantoStorageException
+         */
+        protected function findStorageById(int $storageId): ResourceStorage
+        {
+            $storage = $this->getStorageRepository()->findByUid($storageId);
+            if ($storage === null || $storage->getDriverType() !== CantoDriver::DRIVER_NAME) {
+                throw new NoCantoStorageException('Invalid canto storage given.', 1628164687);
+            }
+            return $storage;
+        }
+
+        protected function getStorageRepository(): StorageRepository
+        {
+            return GeneralUtility::makeInstance(StorageRepository::class);
+        }
+
+        public function getAssetPickerDomain(): string
+        {
+            $domain = $this->storage->getConfiguration()['cantoDomain'] ?? '';
+            if (!is_string($domain) || $domain === '') {
+                throw new Exception('Pixelboxx-Domain does not seem to be configured for %d', $this->storage->getUid());
+            }
+            return $domain;
+        }
+    }
+} else {
+    final class CantoAssetBrowserV11AndV10
+    {
     }
 }

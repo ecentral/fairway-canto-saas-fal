@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use InvalidArgumentException;
 use TYPO3\CMS\Core\Resource\Event\GeneratePublicUrlForResourceEvent;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
@@ -36,10 +37,10 @@ final class GeneratePublicUrlForResourceEventListener
                 // This applies a public url for the given asset.
                 // If the file has been registered as a mdc-asset, then this returns the url for it
                 // Otherwise we get the url to the downloaded resource instead
-                $url = $event->getDriver()->getPublicUrl($identifier, $file);
+                $url = $event->getDriver()->getPublicUrl($identifier);
                 $event->setPublicUrl($url);
             }
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException) {
             // todo: we should add logging in the future
         }
     }

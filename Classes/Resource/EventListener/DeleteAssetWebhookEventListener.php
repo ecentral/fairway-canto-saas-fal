@@ -11,26 +11,19 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\IncomingWebhookEvent;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
-final class DeleteAssetWebhookEventListener
+final readonly class DeleteAssetWebhookEventListener
 {
-    private ResourceFactory $resourceFactory;
-    private StorageRepository $storageRepository;
-    private ProcessedFileRepository $processedFileRepository;
-
-    public function __construct(ResourceFactory $resourceFactory, StorageRepository $storageRepository, ProcessedFileRepository $processedFileRepository)
+    public function __construct(private ResourceFactory $resourceFactory, private StorageRepository $storageRepository, private ProcessedFileRepository $processedFileRepository)
     {
-        $this->resourceFactory = $resourceFactory;
-        $this->storageRepository = $storageRepository;
-        $this->processedFileRepository = $processedFileRepository;
     }
 
     public function __invoke(IncomingWebhookEvent $event)
@@ -38,7 +31,7 @@ final class DeleteAssetWebhookEventListener
         if ($event->getType() !== IncomingWebhookEvent::ASSET_DELETION) {
             return;
         }
-        $cantoStorages = $this->storageRepository->findByStorageType(CantoDriver::DRIVER_NAME);
+        $cantoStorages = $this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME);
         $identifier = CantoUtility::buildCombinedIdentifier($event->getScheme(), $event->getId());
         $file = $this->getFile($cantoStorages, $identifier);
         if ($file !== null) {

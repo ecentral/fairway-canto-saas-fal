@@ -27,9 +27,7 @@ class CantoFileIndexRepository extends FileIndexRepository
     {
         parent::__construct($eventDispatcher);
         $this->fieldsWithTableNamePrefix = array_map(
-            function ($fieldName) {
-                return sprintf('%s.%s', $this->table, $fieldName);
-            },
+            fn ($fieldName) => sprintf('%s.%s', $this->table, $fieldName),
             $this->fields
         );
     }
@@ -59,20 +57,15 @@ class CantoFileIndexRepository extends FileIndexRepository
                 ),
                 $queryBuilder->expr()->eq(
                     $this->table . '.storage',
-                    $queryBuilder->createNamedParameter($folder->getStorage()->getUid(), \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter($folder->getStorage()->getUid(), Connection::PARAM_INT)
                 )
             )
             ->groupBy($this->table . '.uid')
-            ->execute();
+            ->executeQuery();
 
         $resultRows = [];
         if (method_exists($result, 'fetchAssociative')) {
             while ($row = $result->fetchAssociative()) {
-                $resultRows[$row['identifier']] = $row;
-            }
-        } elseif (method_exists($result, 'fetchAll')) {
-            // Backward-Compatibility with doctrine/dbal < 2.11
-            while ($row = $result->fetchAll(\Doctrine\DBAL\FetchMode::ASSOCIATIVE)) {
                 $resultRows[$row['identifier']] = $row;
             }
         }
@@ -131,7 +124,7 @@ class CantoFileIndexRepository extends FileIndexRepository
             ->groupBy($this->table . '.uid');
 
         if (isset($fileName)) {
-            $nameParts = str_getcsv($fileName, ' ');
+            $nameParts = str_getcsv($fileName, ' ', escape: '\\');
             foreach ($nameParts as $part) {
                 $part = trim($part);
                 if ($part !== '') {
@@ -140,7 +133,7 @@ class CantoFileIndexRepository extends FileIndexRepository
                             'name',
                             $queryBuilder->createNamedParameter(
                                 '%' . $queryBuilder->escapeLikeWildcards($part) . '%',
-                                \PDO::PARAM_STR
+                                Connection::PARAM_STR
                             )
                         )
                     );
@@ -152,20 +145,16 @@ class CantoFileIndexRepository extends FileIndexRepository
             $queryBuilder->andWhere(
                 $queryBuilder->expr()->eq(
                     'missing',
-                    $queryBuilder->createNamedParameter(0, \PDO::PARAM_INT)
+                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
                 )
             );
         }
 
-        $result = $queryBuilder->execute();
+        $result = $queryBuilder->executeQuery();
 
         $fileRecords = [];
         if (method_exists($result, 'fetchAssociative')) {
             while ($fileRecord = $result->fetchAssociative()) {
-                $fileRecords[$fileRecord['identifier']] = $fileRecord;
-            }
-        } elseif (method_exists($result, 'fetch')) {
-            while ($fileRecord = $result->fetch(\Doctrine\DBAL\FetchMode::ASSOCIATIVE)) {
                 $fileRecords[$fileRecord['identifier']] = $fileRecord;
             }
         }

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Repository;
 
+use DateTime;
 use Fairway\CantoSaasApi\Client;
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
 use Fairway\CantoSaasApi\Endpoint\Authorization\NotAuthorizedException;
@@ -24,9 +25,11 @@ use Fairway\CantoSaasApi\Http\LibraryTree\ListAlbumContentRequest;
 use Fairway\CantoSaasFal\Domain\Model\Dto\AssetSearch;
 use Fairway\CantoSaasFal\Domain\Model\Dto\AssetSearchResponse;
 use Fairway\CantoSaasFal\Resource\CantoClientFactory;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\BeforeLocalFileProcessingEvent;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
+use RuntimeException;
+use Throwable;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Environment;
@@ -34,7 +37,9 @@ use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\PathUtility;
 
 class CantoRepository
 {
@@ -50,33 +55,20 @@ class CantoRepository
 
     protected Client $client;
 
-    protected Registry $registry;
-
-    protected FrontendInterface $cantoFolderCache;
-
-    protected FrontendInterface $cantoFileCache;
-
     protected array $driverConfiguration;
 
     protected int $storageUid;
 
     protected string $cantoCacheTag;
 
-    protected EventDispatcher $dispatcher;
-
     protected ExtensionConfiguration $extensionConfiguration;
 
     public function __construct(
-        Registry $registry,
-        FrontendInterface $cantoFolderCache,
-        FrontendInterface $cantoFileCache,
-        EventDispatcher $dispatcher
+        protected Registry $registry,
+        protected FrontendInterface $cantoFolderCache,
+        protected FrontendInterface $cantoFileCache,
+        protected EventDispatcher $dispatcher
     ) {
-        $this->registry = $registry;
-        $this->cantoFolderCache = $cantoFolderCache;
-        $this->cantoFileCache = $cantoFileCache;
-        $this->dispatcher = $dispatcher;
-
         $this->extensionConfiguration = new ExtensionConfiguration();
     }
 
@@ -152,7 +144,18 @@ class CantoRepository
         $request = new GetDetailsRequest($folderIdentifier, $scheme);
         try {
             $response = $this->client->libraryTree()->getDetails($request);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException $e) {
+            try {
+                $this->forceReauthentication();
+                $response = $this->client->libraryTree()->getDetails($request);
+            } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException $e) {
+                throw new FolderDoesNotExistException(
+                    'Folder "' . $folderIdentifier . '" does not exist.',
+                    1626950904,
+                    $e
+                );
+            }
+        } catch (InvalidResponseException $e) {
             throw new FolderDoesNotExistException(
                 'Folder "' . $folderIdentifier . '" does not exist.',
                 1626950904,
@@ -182,19 +185,93 @@ class CantoRepository
         $cacheIdentifier = $this->buildValidCacheIdentifier($combinedIdentifier);
 
         if ($useCache && $this->cantoFileCache->has($cacheIdentifier)) {
-            return $this->cantoFileCache->get($cacheIdentifier);
+            $cachedItem = $this->cantoFileCache->get($cacheIdentifier);
+            if (!is_array($cachedItem)) {
+                return null;
+            }
+
+            return $cachedItem;
         }
 
         $request = new GetContentDetailsRequest($fileIdentifier, $scheme);
         try {
             $response = $this->client->asset()->getContentDetails($request);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException) {
+            try {
+                $this->forceReauthentication();
+                $response = $this->client->asset()->getContentDetails($request);
+            } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException) {
+                return null;
+            }
+        } catch (InvalidResponseException) {
             return null;
         }
-        $result = $response->getResponseData();
+        $result = $this->enrichFileDataWithResolvedDimensions($response->getResponseData());
         $this->setFileCache($combinedIdentifier, $result);
 
         return $result;
+    }
+
+    /**
+     * @return array{width: int, height: int}
+     */
+    public function resolveFileDimensions(array $fileData): array
+    {
+        $width = (int)($fileData['width'] ?? 0);
+        $height = (int)($fileData['height'] ?? 0);
+        $extension = strtolower(PathUtility::pathinfo((string)($fileData['name'] ?? ''), PATHINFO_EXTENSION));
+        if ($extension !== 'pdf') {
+            if ($width > 0 && $height > 0) {
+                return ['width' => $width, 'height' => $height];
+            }
+            return ['width' => $width, 'height' => $height];
+        }
+
+        $previewUrl = $fileData['url']['directUrlPreview'] ?? null;
+        if (!is_string($previewUrl) || $previewUrl === '') {
+            return ['width' => $width, 'height' => $height];
+        }
+
+        $temporaryPath = GeneralUtility::tempnam('canto_pdf_preview_', '.jpg');
+        try {
+            $fileContentReadStream = $this->client
+                ->asset()
+                ->getAuthorizedUrlContent($previewUrl)
+                ->getBody()
+                ->detach();
+            $tempFileWriteStream = fopen($temporaryPath, 'w');
+            stream_copy_to_stream($fileContentReadStream, $tempFileWriteStream);
+            fclose($tempFileWriteStream);
+
+            $imageSize = @getimagesize($temporaryPath);
+            if (is_array($imageSize) && !empty($imageSize[0]) && !empty($imageSize[1])) {
+                return [
+                    'width' => (int)$imageSize[0],
+                    'height' => (int)$imageSize[1],
+                ];
+            }
+        } catch (Throwable) {
+            return ['width' => $width, 'height' => $height];
+        } finally {
+            if (is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
+        }
+
+        return ['width' => $width, 'height' => $height];
+    }
+
+    protected function enrichFileDataWithResolvedDimensions(array $fileData): array
+    {
+        $dimensions = $this->resolveFileDimensions($fileData);
+        if ($dimensions['width'] > 0) {
+            $fileData['width'] = $dimensions['width'];
+        }
+        if ($dimensions['height'] > 0) {
+            $fileData['height'] = $dimensions['height'];
+        }
+
+        return $fileData;
     }
 
     public function setFileCache(string $fileIdentifier, array $result): void
@@ -217,59 +294,64 @@ class CantoRepository
         $fileData = $this->getFileDetails($scheme, $identifier);
 
         if ($fileData == null) {
-            $extensionPath = \TYPO3\CMS\Core\Utility\ExtensionManagementUtility::extPath('canto_saas_fal');
+            $extensionPath = ExtensionManagementUtility::extPath('canto_saas_fal');
 
             // Relativer Pfad zum Bild innerhalb der Extension
             $imagePath = 'Resources/Public/Images/fallback.png';
 
             // Vollständiger Pfad zum Bild
             $fullImagePath = $extensionPath . $imagePath;
-
-            CantoDriver::$transientCachedFiles[] = $fullImagePath;
+            $driverClass = DriverUtility::getDriver();
+            $driverClass::$transientCachedFiles[] = $fullImagePath;
             return $fullImagePath;
         }
         if (Environment::isCli() || ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()) {
-            $preview = false;
+            if ($scheme === 'image') {
+                $preview = false;
+            }
         }
         $event = new BeforeLocalFileProcessingEvent($fileData, $scheme, $preview);
         $this->dispatcher->dispatch($event);
         $sourcePath = $event->getSourcePath();
         if ($sourcePath === null) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 sprintf('Getting original url for file %s failed.', $fileIdentifier),
                 1627391514
             );
         }
         $temporaryPath = GeneralUtility::tempnam('canto_clone_', '.' . $event->getFileExtension());
-        if ($useMdc) {
+        if ($useMdc && $scheme === 'image') {
             return '';
         }
         $this->downloadCantoFile($temporaryPath, $sourcePath, $fileIdentifier);
 
         touch($temporaryPath, CantoUtility::buildTimestampFromCantoDate($fileData['default']['Date modified']));
         if (!file_exists($temporaryPath)) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Copying file "' . $fileIdentifier . '" to temporary path "' . $temporaryPath . '" failed.',
                 1320577649
             );
         }
-        CantoDriver::$transientCachedFiles[] = $temporaryPath;
+        $driverClass = DriverUtility::getDriver();
+        $driverClass::$transientCachedFiles[] = $temporaryPath;
         return $temporaryPath;
     }
 
     private function downloadCantoFile(string $temporaryPath, ?string $sourcePath, string $fileIdentifier): void
     {
         try {
-            $fileContentReadStream = $this->client
-                ->asset()
-                ->getAuthorizedUrlContent($sourcePath)
-                ->getBody()
-                ->detach();
+            try {
+                $response = $this->client->asset()->getAuthorizedUrlContent($sourcePath);
+            } catch (NotAuthorizedException) {
+                $this->forceReauthentication();
+                $response = $this->client->asset()->getAuthorizedUrlContent($sourcePath);
+            }
+            $fileContentReadStream = $response->getBody()->detach();
             $tempFileWriteStream = fopen($temporaryPath, 'w');
             stream_copy_to_stream($fileContentReadStream, $tempFileWriteStream);
             fclose($tempFileWriteStream);
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
-            throw new \RuntimeException(
+        } catch (NotAuthorizedException | InvalidResponseException | AuthorizationFailedException) {
+            throw new RuntimeException(
                 sprintf('Getting original file content for file %s failed.', $fileIdentifier),
                 1627549128
             );
@@ -323,7 +405,7 @@ class CantoRepository
             ->setStart($start);
         try {
             $response = $this->client->libraryTree()->listAlbumContent($request);
-        } catch (InvalidResponseException | NotAuthorizedException $e) {
+        } catch (InvalidResponseException | NotAuthorizedException) {
             return [];
         }
         return $response->getResults();
@@ -335,7 +417,7 @@ class CantoRepository
         $request->setLimit(1);
         try {
             $response = $this->client->libraryTree()->listAlbumContent($request);
-        } catch (InvalidResponseException | NotAuthorizedException $e) {
+        } catch (InvalidResponseException | NotAuthorizedException) {
             return 0;
         }
         return $response->getFound();
@@ -362,7 +444,7 @@ class CantoRepository
                 $folderTree,
                 [$this->cantoCacheTag]
             );
-        } catch (NotAuthorizedException | InvalidResponseException $e) {
+        } catch (NotAuthorizedException | InvalidResponseException) {
             return [];
         }
         return $folderTree ?: [];
@@ -393,7 +475,7 @@ class CantoRepository
         $accessTokenKey = sprintf('accessTokenForStorage%s', $this->storageUid);
         $accessTokenValid = $this->registry->get(self::REGISTRY_NAMESPACE, $accessTokenValidKey, 0);
         $accessToken = $this->registry->get(self::REGISTRY_NAMESPACE, $accessTokenKey);
-        $now = (new \DateTime())->getTimestamp();
+        $now = (new DateTime())->getTimestamp();
 
         if ($accessToken === null || $accessTokenValid < $now) {
             $accessToken = $this->client
@@ -410,6 +492,19 @@ class CantoRepository
             );
         }
         $this->client->setAccessToken($accessToken);
+    }
+
+    /**
+     * Discards the persisted access token and authenticates again.
+     * Canto can invalidate sessions server-side long before the locally
+     * stored validity window expires (e.g. when another system authorizes
+     * with the same app credentials).
+     */
+    protected function forceReauthentication(): void
+    {
+        $this->registry->remove(self::REGISTRY_NAMESPACE, sprintf('accessTokenForStorage%s', $this->storageUid));
+        $this->registry->remove(self::REGISTRY_NAMESPACE, sprintf('accessTokenForStorage%sValidUntil', $this->storageUid));
+        $this->authenticateAgainstCanto();
     }
 
     protected function buildCantoClient(): Client

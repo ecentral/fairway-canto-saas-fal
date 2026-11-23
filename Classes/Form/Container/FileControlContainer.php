@@ -11,20 +11,43 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Form\Container;
 
+use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Form\Container\FilesControlContainer as FilesControlContainerCore;
+use TYPO3\CMS\Backend\Form\InlineStackProcessor;
+use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Imaging\IconFactory;
+use TYPO3\CMS\Core\Resource\DefaultUploadFolderResolver;
 use TYPO3\CMS\Core\Resource\Filter\FileExtensionFilter;
+use TYPO3\CMS\Core\Resource\OnlineMedia\Helpers\OnlineMediaHelperRegistry;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class FileControlContainer extends FilesControlContainerCore
 {
+    public function __construct(
+        IconFactory $iconFactory,
+        protected InlineStackProcessor $inlineStackProcessor,
+        EventDispatcherInterface $eventDispatcher,
+        OnlineMediaHelperRegistry $onlineMediaHelperRegistry,
+        DefaultUploadFolderResolver $defaultUploadFolderResolver,
+        HashService $hashService,
+    ) {
+        parent::__construct(
+            $iconFactory,
+            $this->inlineStackProcessor,
+            $eventDispatcher,
+            $onlineMediaHelperRegistry,
+            $defaultUploadFolderResolver,
+            $hashService
+        );
+    }
     /**
      * Generate buttons to select, reference and upload files.
      */
     protected function getFileSelectors(array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
     {
         $rval = parent::getFileSelectors($inlineConfiguration, $fileExtensionFilter);
-        /** @var  StorageRepository $service */
+        /** @var StorageRepository $storageReporitory */
         $storageReporitory = GeneralUtility::makeInstance(StorageRepository::class);
         $storages = $storageReporitory->findAll();
 

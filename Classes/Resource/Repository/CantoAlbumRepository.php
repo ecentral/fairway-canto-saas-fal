@@ -11,19 +11,14 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Repository;
 
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\SingletonInterface;
 
 class CantoAlbumRepository implements SingletonInterface
 {
-    protected string $table;
-
-    protected ConnectionPool $connectionPool;
-
-    public function __construct(string $table, ConnectionPool $connectionPool)
+    public function __construct(protected string $table, protected ConnectionPool $connectionPool)
     {
-        $this->table = $table;
-        $this->connectionPool = $connectionPool;
     }
 
     public function updateAlbumsForFileUid(int $fileUid, array $albumIdentifiers): void
@@ -47,9 +42,9 @@ class CantoAlbumRepository implements SingletonInterface
                 'album' => $albumIdentifier,
             ],
             [
-                \PDO::PARAM_INT,
-                \PDO::PARAM_INT,
-                \PDO::PARAM_STR,
+                'crdate' => Connection::PARAM_INT,
+                'file' => Connection::PARAM_INT,
+                'album' => Connection::PARAM_STR,
             ]
         );
     }
@@ -63,7 +58,7 @@ class CantoAlbumRepository implements SingletonInterface
                 'file' => $fileUid,
             ],
             [
-                \PDO::PARAM_INT,
+                'file' => Connection::PARAM_INT,
             ]
         );
     }

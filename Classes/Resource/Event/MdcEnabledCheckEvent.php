@@ -13,11 +13,8 @@ namespace Fairway\CantoSaasFal\Resource\Event;
 
 final class MdcEnabledCheckEvent
 {
-    private bool $isMdcEnabled;
-
-    public function __construct(bool $isMdcEnabled)
+    public function __construct(private bool $isMdcEnabled)
     {
-        $this->isMdcEnabled = $isMdcEnabled;
     }
 
     public function setIsMdcEnabled(bool $isMdcEnabled): void

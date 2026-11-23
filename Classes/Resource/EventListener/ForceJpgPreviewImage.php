@@ -12,7 +12,9 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
@@ -24,10 +26,20 @@ class ForceJpgPreviewImage implements SingletonInterface
 {
     public function __invoke(BeforeFileProcessingEvent $event): void
     {
+
+        $currentTypo3MajorVersion = GeneralUtility::makeInstance(Typo3Version::class)->getMajorVersion();
+
+        $driverClass = $currentTypo3MajorVersion < 13
+            ? CantoDriverV12::class
+            : CantoDriver::class;
+
+        if (!($event->getDriver() instanceof $driverClass)) {
+            return;
+        }
+
         $file = $event->getFile();
         if ($file instanceof File
             && $event->getTaskType() === ProcessedFile::CONTEXT_IMAGEPREVIEW
-            && $event->getDriver() instanceof CantoDriver
             && !CantoUtility::isMdcActivated($event->getFile()->getStorage()->getConfiguration())
         ) {
             $configuration = array_replace(

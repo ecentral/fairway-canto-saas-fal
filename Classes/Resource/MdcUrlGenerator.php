@@ -36,15 +36,10 @@ final class MdcUrlGenerator
     public const FORMATTED = '-F';
     // get image cropped to an area, formatted as -C<width>x<height>,<x>,<y>
     public const CROPPED = '-C';
-    private CantoRepository $cantoRepository;
-    private EventDispatcher $eventDispatcher;
     private array $settings;
 
-    public function __construct(CantoRepository $cantoRepository, EventDispatcher $eventDispatcher)
+    public function __construct(private readonly CantoRepository $cantoRepository, private readonly EventDispatcher $eventDispatcher)
     {
-        $this->cantoRepository = $cantoRepository;
-        $this->eventDispatcher = $eventDispatcher;
-
         $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
         $this->settings = $extensionConfiguration->get('canto_saas_fal'); // Ersetze durch den Extension-Key
 
@@ -167,22 +162,22 @@ final class MdcUrlGenerator
 
         if (!empty($configuration['maxWidth'])) {
             if ($configuration['maxWidth'] > $imageDimension['width']) {
-                $configuration['width'] = $configuration['width'] ?? $configuration['maxWidth'] ?? $imageDimension['width'] ?? 0;
+                $configuration['width'] ??= $configuration['maxWidth'] ?? $imageDimension['width'] ?? 0;
             } else {
                 $configuration['width'] = $configuration['maxWidth'];
             }
         } else {
-            $configuration['width'] = $configuration['width'] ?? $imageDimension['width'] ?? 0;
+            $configuration['width'] ??= $imageDimension['width'] ?? 0;
         }
 
         if (!empty($configuration['maxHeight'])) {
             if ($configuration['maxHeight'] > $imageDimension['height']) {
-                $configuration['height'] = $configuration['height'] ?? $configuration['maxHeight'] ?? $imageDimension['height'] ?? 0;
+                $configuration['height'] ??= $configuration['maxHeight'] ?? $imageDimension['height'] ?? 0;
             } else {
                 $configuration['height'] = $configuration['maxHeight'];
             }
         } else {
-            $configuration['height'] = $configuration['height'] ?? $imageDimension['height'] ?? 0;
+            $configuration['height'] ??= $imageDimension['height'] ?? 0;
         }
 
         if (($configuration['crop'] ?? null) instanceof Area) {

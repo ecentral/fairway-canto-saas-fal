@@ -11,36 +11,44 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Command;
 
-use Fairway\CantoSaasFal\Domain\Repository\FileReferenceRepository;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Domain\Repository\FileRepository;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
+use Fairway\CantoSaasFal\Traits\ClearsCantoFileCacheTrait;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileRepository;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\PathUtility;
 
 final class UpdateImageAssetsUsedInFrontendCommand extends Command
 {
-    private Extractor $metadataExtractor;
-    private StorageRepository $storageRepository;
-    protected FrontendInterface $cantoFileCache;
-    public function __construct(Extractor $metadataExtractor, StorageRepository $storageRepository)
-    {
-        $this->metadataExtractor = $metadataExtractor;
-        $this->storageRepository = $storageRepository;
+    use ClearsCantoFileCacheTrait;
+
+    private const BATCH_SIZE = 200;
+    private const API_PAUSE_AFTER = 1000;
+    private const API_PAUSE_SECONDS = 60;
+    private const PROGRESS_EVERY = 100;
+
+    public function __construct(
+        private Extractor $metadataExtractor,
+        private StorageRepository $storageRepository,
+        FrontendInterface $cantoFileCache
+    ) {
+        $this->cantoFileCache = $cantoFileCache;
         parent::__construct();
     }
-    public function injectCantoFileCache(FrontendInterface $cantoFileCache): void
-    {
-        $this->cantoFileCache = $cantoFileCache;
-    }
+
     protected function configure(): void
     {
         $this->setDescription('Update Referenced Metadata Files for all used canto assets.');
@@ -54,77 +62,159 @@ EOF
 
     public function execute(InputInterface $input, OutputInterface $output): int
     {
-        $fileRepository = GeneralUtility::makeInstance(FileRepository::class);
-        $fileReferenceRepositry = GeneralUtility::makeInstance(FileReferenceRepository::class);
-        $cacheManager = \TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(CacheManager::class);
-        $cantoFileRepository = GeneralUtility::makeInstance(\Fairway\CantoSaasFal\Domain\Repository\FileRepository::class);
+        $cacheManager = GeneralUtility::makeInstance(CacheManager::class);
+        $cantoFileRepository = GeneralUtility::makeInstance(FileRepository::class);
 
-        assert($fileRepository instanceof FileRepository);
+        $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
+        assert($processedFileRepository instanceof ProcessedFileRepository);
 
-        $files = $fileRepository->findAll();
-        $counter = 0;
+        $storageUids = array_map(
+            static fn ($storage): int => $storage->getUid(),
+            $this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME)
+        );
 
-        foreach ($files as $file) {
-            assert($file instanceof File);
-            $output->writeln('Working on File: ' . $file->getIdentifier() . ' - ' . $file->getName());
-
-            //Check file references
-            $fileReference = $fileReferenceRepositry->getFileReferenzesByFileUid($file->getUid());
-
-            if ($file->getStorage()->getDriverType() !== CantoDriver::DRIVER_NAME || count($fileReference) == 0) {
-                continue;
-            }
-            //We delete only referenced files
-            try {
-                //First delete cache
-                $scheme = CantoUtility::getSchemeFromCombinedIdentifier($file->getIdentifier());
-                $identifier = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
-                $combinedIdentifier = CantoUtility::buildCombinedIdentifier($scheme, $identifier);
-                $cacheIdentifier = sha1($combinedIdentifier);
-                if ($this->cantoFileCache->has($cacheIdentifier)) {
-                    //Clear old cache
-                    $this->cantoFileCache->remove($cacheIdentifier);
-                }
-
-                $metaData = $this->metadataExtractor->extractMetaData($file);
-                $fetchedDataForFile = $this->metadataExtractor->fetchDataForFile($file, false);
-                if (isset($fetchedDataForFile['default'])) {
-                    $modificationTime =$file->getModificationTime();
-                    $newmtime = CantoUtility::buildTimestampFromCantoDate($fetchedDataForFile['default']['Date modified']);
-
-                    if ($newmtime > $modificationTime) {
-                        if (isset($metaData['name']) && $metaData['name'] !== $file->getName()) {
-                            $targetName = $metaData['name'];
-                            $file->getStorage()->renameFile($file, $targetName);
-                        }
-                        $cantoFileRepository->updateModificationDate($file->getUid(), $newmtime);
-                        $file->getMetaData()->add($metaData)->save();
-                        $file->getForLocalProcessing(false);
-
-                        $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
-                        foreach ($processedFileRepository->findAllByOriginalFile($file) as $processedFile) {
-                            $processedFile->delete(true);
-                        }
-                    }
-                } elseif ($fetchedDataForFile == null) {
-                    //Set deleted images in Canto on deleted in typo3
-                }
-            } catch (\Exception $e) {
-                $output->writeln('File ' . $file->getIdentifier() . ' failed: ' . $e->getMessage());
-                continue;
-            }
-            if (++$counter > 1000) {
-                $counter = 0;
-                // to circumvent API limits we need to pause for 60s after processing a thousand requests
-                sleep(60);
-            }
+        if ($storageUids === []) {
+            $output->writeln('No Canto storages found.');
+            return self::SUCCESS;
         }
-        //Clear frontend cache
+
+        $processedCount = 0;
+        $apiCounter = 0;
+        $lastUid = 0;
+
+        do {
+            $fileRows = $this->fetchNextReferencedFileRows($storageUids, $lastUid, self::BATCH_SIZE);
+            if ($fileRows === []) {
+                break;
+            }
+
+            $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+            assert($resourceFactory instanceof ResourceFactory);
+
+            foreach ($fileRows as $fileRow) {
+                $lastUid = (int)$fileRow['uid'];
+
+                try {
+                    $file = $resourceFactory->getFileObject($lastUid, $fileRow);
+
+                    $fetchedDataForFile = $this->metadataExtractor->fetchDataForFile($file, false);
+                    if (!isset($fetchedDataForFile['default'])) {
+                        continue;
+                    }
+
+                    $modificationTime = $file->getModificationTime();
+                    $newmtime = CantoUtility::buildTimestampFromCantoDate($fetchedDataForFile['default']['Date modified']);
+                    if (!$this->shouldRefreshFile($file, $newmtime, $modificationTime)) {
+                        continue;
+                    }
+
+                    $this->clearCantoCacheForFile($file);
+                    $metaData = $this->metadataExtractor->extractMetaData($file);
+
+                    if (isset($metaData['name']) && $metaData['name'] !== $file->getName()) {
+                        $file->getStorage()->renameFile($file, $metaData['name']);
+                    }
+
+                    $cantoFileRepository->updateModificationDate($file->getUid(), $newmtime);
+                    $file->getMetaData()->add($metaData)->save();
+
+                    foreach ($processedFileRepository->findAllByOriginalFile($file) as $processedFile) {
+                        $processedFile->delete(true);
+                    }
+
+                    ++$processedCount;
+                    ++$apiCounter;
+
+                    if ($processedCount % self::PROGRESS_EVERY === 0) {
+                        $output->writeln(sprintf('Processed %d referenced Canto files...', $processedCount));
+                    }
+
+                    if ($apiCounter >= self::API_PAUSE_AFTER) {
+                        $output->writeln(sprintf(
+                            'Processed %d API requests, pausing for %d seconds...',
+                            $apiCounter,
+                            self::API_PAUSE_SECONDS
+                        ));
+                        sleep(self::API_PAUSE_SECONDS);
+                        $apiCounter = 0;
+                    }
+                } catch (Throwable $e) {
+                    $output->writeln(sprintf(
+                        'File UID %d failed: %s',
+                        $lastUid,
+                        $e->getMessage()
+                    ));
+                }
+
+                unset($file, $metaData, $fetchedDataForFile);
+            }
+
+            unset($resourceFactory, $fileRows);
+        } while (true);
+
         $cache = $cacheManager->getCache('pages');
-        // Cache leeren
         if ($cache !== null) {
             $cache->flush();
         }
+
+        $output->writeln(sprintf('Finished. Processed %d referenced Canto files.', $processedCount));
+
         return self::SUCCESS;
+    }
+
+    /**
+     * @param int[] $storageUids
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchNextReferencedFileRows(array $storageUids, int $lastUid, int $limit): array
+    {
+        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
+            ->getQueryBuilderForTable('sys_file');
+
+        $result = $queryBuilder
+            ->select('sys_file.*')
+            ->from('sys_file')
+            ->innerJoin(
+                'sys_file',
+                'sys_file_reference',
+                'sys_file_reference',
+                $queryBuilder->expr()->eq('sys_file_reference.uid_local', 'sys_file.uid')
+            )
+            ->where(
+                $queryBuilder->expr()->in(
+                    'sys_file.storage',
+                    $queryBuilder->createNamedParameter($storageUids, Connection::PARAM_INT_ARRAY)
+                ),
+                $queryBuilder->expr()->gt(
+                    'sys_file.uid',
+                    $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT)
+                ),
+                $queryBuilder->expr()->eq(
+                    'sys_file_reference.deleted',
+                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
+                ),
+                $queryBuilder->expr()->eq(
+                    'sys_file_reference.hidden',
+                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
+                )
+            )
+            ->groupBy('sys_file.uid')
+            ->orderBy('sys_file.uid', 'ASC')
+            ->setMaxResults($limit)
+            ->executeQuery();
+
+        return $result->fetchAllAssociative();
+    }
+
+    private function shouldRefreshFile(File $file, int $newModificationTime, int $currentModificationTime): bool
+    {
+        if ($newModificationTime > $currentModificationTime) {
+            return true;
+        }
+
+        // PDFs often do not expose reliable width/height in the API response.
+        // Rebuilding referenced PDFs ensures stale processed previews are removed
+        // after local sizing fixes without requiring an upstream modified date change.
+        return strtolower(PathUtility::pathinfo($file->getName(), PATHINFO_EXTENSION)) === 'pdf';
     }
 }

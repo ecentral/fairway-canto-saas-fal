@@ -1,8 +1,17 @@
 parameters:
+  bootstrapFiles:
+    - phpstan-bootstrap.php
   level: 5
+  treatPhpDocTypesAsCertain: false
   paths:
     - Classes
     - Configuration
+  excludePaths:
+    - Classes/Browser/CantoAssetBrowserV11AndV10.php
+    - Classes/Browser/CantoAssetBrowserV12.php
+    - Classes/Form/Container/FileControlContainerV12.php
+    - Classes/Form/Container/InlineControlContainer.php
+    - Classes/Resource/Driver/CantoDriverV12.php
   reportUnmatchedIgnoredErrors: false
   ignoreErrors:
     - '#JetBrains\\PhpStorm\\ArrayShape#'
@@ -44,3 +53,55 @@ parameters:
       message: "#^Cannot call method fetchAllAssociative\\(\\) on Doctrine\\\\DBAL\\\\Driver\\\\ResultStatement\\|int\\.$#"
       count: 1
       path: Classes/Command/MigrateFileIdentifiersToNewFormat.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getParentFolderIdentifierOfIdentifier\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 2
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Unreachable statement - code above always terminates\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getFileInFolder\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getFolderInFolder\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:sendFlashMessageToUser\\(\\) is unused\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Core\\\\Resource\\\\FileInterface\\:\\:setMissing\\(\\)\\.$#"
+      count: 1
+      path: Classes/Xclass/Core/Resource/ResourceStorage.php
+    -
+      message: "#^PHPDoc tag @var for variable \\$view contains unknown class TYPO3\\\\CMS\\\\Backend\\\\View\\\\BackendTemplateView\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^PHPDoc tag @var with type TYPO3\\\\CMS\\\\Backend\\\\View\\\\BackendTemplateView is not subtype of native type TYPO3\\\\CMS\\\\Backend\\\\Template\\\\ModuleTemplate\\|null\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Call to method getModuleTemplate\\(\\) on an unknown class TYPO3\\\\CMS\\\\Backend\\\\View\\\\BackendTemplateView\\.$#"
+      count: 2
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Call to an undefined static method TYPO3\\\\CMS\\\\Core\\\\Utility\\\\GeneralUtility\\:\\:linkThisScript\\(\\)\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Backend\\\\Template\\\\Components\\\\Buttons\\\\Action\\\\ShortcutButton\\:\\:setModuleName\\(\\)\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Filelist\\\\FileList\\:\\:listURL\\(\\)\\.$#"
+      count: 2
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Core\\\\Localization\\\\LanguageService\\:\\:getLL\\(\\)\\.$#"
+      count: 2
+      path: Classes/Xclass/FileListController.php

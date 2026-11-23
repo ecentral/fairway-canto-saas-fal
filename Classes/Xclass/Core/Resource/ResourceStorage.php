@@ -9,17 +9,56 @@
 
 namespace Fairway\CantoSaasFal\Xclass\Core\Resource;
 
+use Fairway\CantoSaasFal\Utility\StorageConfiguration;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use Throwable;
+use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Folder;
-use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ResourceStorage as CoreResourceStorage;
+use TYPO3\CMS\Core\Service\FlexFormService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class ResourceStorage extends CoreResourceStorage
 {
+    protected $storageConfiguration;
+    public function __construct(DriverInterface $driver, array $storageRecord, ?EventDispatcherInterface $eventDispatcher = null)
+    {
+        //Manipulate resourceStorage configuration
+
+        //Append default value for storage and metadata
+        if (is_array($storageRecord['configuration'] ?? null)) {
+            $this->configuration = $storageRecord['configuration'];
+        } elseif (!empty($storageRecord['configuration'] ?? '')) {
+            $this->configuration = GeneralUtility::makeInstance(FlexFormService::class)->convertFlexFormContentToArray($storageRecord['configuration']);
+        } else {
+            $this->configuration = [];
+        }
+        $this->storageConfiguration = GeneralUtility::makeInstance(StorageConfiguration::class, $this->configuration);
+
+        $this->setDefaultConfiguration();
+        parent::__construct($driver, $storageRecord, $eventDispatcher);
+    }
+
+    private function setDefaultConfiguration()
+    {
+        $this->configuration['rootFolderScheme'] = $this->storageConfiguration->getRootFolderScheme();
+        $this->configuration['rootFolder'] = $this->storageConfiguration->getRootFolder();
+        $this->configuration['scope'] = $this->storageConfiguration->getScope();
+        $this->configuration['masterImageSize'] = $this->storageConfiguration->getMasterImageSize();
+
+        $this->configuration['mdcDomainName'] = $this->storageConfiguration->getMdcDomainName();
+        $this->configuration['mdcAwsAccountId'] = $this->storageConfiguration->getMdcAwsAccountId();
+
+        $this->configuration['metadataMapping'] = $this->storageConfiguration->getMetadataMapping();
+        $this->configuration['categoryMapping'] = $this->storageConfiguration->getCategoryMapping();
+        $this->configuration['metadataExportMapping'] = $this->storageConfiguration->getMetadataExportMapping();
+    }
 
     public function checkFileActionPermission($action, $file): bool
     {
+        $driverType = $file?->getStorage()->getDriverType();
         if ($file->getStorage()->getDriverType() != 'Canto') {
             return parent::checkFileActionPermission($action, $file);
         }
@@ -28,14 +67,105 @@ class ResourceStorage extends CoreResourceStorage
 
     public function checkFolderActionPermission($action, ?Folder $folder = null)
     {
-        if ($folder !== null && $folder->getStorage()->getDriverType() != 'Canto') {
+        $driverType = $folder?->getStorage()->getDriverType();
+        if ($driverType != 'Canto') {
             return parent::checkFolderActionPermission($action, $folder);
         }
         return $this->checkCantoFolderActionPermission($action, $folder);
     }
 
+    public function isWithinFileMountBoundaries($subject, $checkWriteAccess = false)
+    {
+        if (!$this->evaluatePermissions) {
+            return true;
+        }
+
+        if (!$subject) {
+            $subject = $this->getRootLevelFolder();
+        }
+
+        $subjectStorage = method_exists($subject, 'getStorage') ? $subject->getStorage() : null;
+
+        if (!$subjectStorage || $subjectStorage->getDriverType() !== 'Canto') {
+            return parent::isWithinFileMountBoundaries($subject, $checkWriteAccess);
+        }
+
+        $identifier = $this->normalizeCombinedIdentifier((string)$subject->getIdentifier());
+        if ($identifier === '') {
+            return false;
+        }
+
+        if ($this->isWithinProcessingFolder($identifier)) {
+            return true;
+        }
+
+        $isWithinFileMount = false;
+        $writableFileMountAvailable = false;
+
+        foreach ($this->fileMounts as $fileMount) {
+            $mountFolder = $fileMount['folder'] ?? null;
+            if (!$mountFolder instanceof Folder) {
+                continue;
+            }
+            if ($mountFolder->getStorage()->getUid() !== $subjectStorage->getUid()) {
+                continue;
+            }
+
+            $mountIdentifier = $this->normalizeCombinedIdentifier((string)$mountFolder->getIdentifier());
+            if ($mountIdentifier === '' || $mountIdentifier === '/') {
+                $mountIdentifier = $this->normalizeCombinedIdentifier((string)$this->getRootLevelFolder()->getIdentifier());
+            }
+            if ($mountIdentifier === '') {
+                continue;
+            }
+
+            if ($this->isSubjectWithinMount($subject, $mountIdentifier, $identifier)) {
+                $isWithinFileMount = true;
+                if (!$checkWriteAccess) {
+                    break;
+                }
+                if (empty($fileMount['read_only'])) {
+                    $writableFileMountAvailable = true;
+                    break;
+                }
+            }
+        }
+
+        return $checkWriteAccess ? $writableFileMountAvailable : $isWithinFileMount;
+    }
+
+    protected function isSubjectWithinMount($subject, string $mountIdentifier, string $identifier): bool
+    {
+        // Fast path via driver.
+        if ($this->driver->isWithin($mountIdentifier, $identifier)) {
+            return true;
+        }
+
+        // Canto mount fallback: some identifiers are not resolved by isWithin()
+        // although they are valid descendants in the Canto tree.
+        try {
+            if ($mountIdentifier === $identifier) {
+                return true;
+            }
+            if (str_starts_with($mountIdentifier, 'folder<>ROOT')) {
+                return true;
+            }
+            if ($subject instanceof Folder && method_exists($this->driver, 'folderExistsInFolder')) {
+                return (bool)$this->driver->folderExistsInFolder($identifier, $mountIdentifier);
+            }
+            if ($subject instanceof FileInterface && method_exists($this->driver, 'fileExistsInFolder')) {
+                return (bool)$this->driver->fileExistsInFolder($identifier, $mountIdentifier);
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        return false;
+    }
+
     public function checkCantoFileActionPermission($action, FileInterface $file)
     {
+        // ToDo: Implement custom check for Canto files
         //$isProcessedFile = $file instanceof ProcessedFile;
         // Check 1: Allow editing meta data of a file if it is in mount boundaries of a writable file mount
         /*if ($action === 'editMeta') {
@@ -50,18 +180,20 @@ class ResourceStorage extends CoreResourceStorage
             return false;
         }
         $isReadCheck = false;
-        if (in_array($action, ['read', 'copy', 'move', 'replace'], true)) {
+        if (in_array($action, ['read', 'copy'], true)) {
             $isReadCheck = true;
         }
         $isWriteCheck = false;
         if (in_array($action, ['add', 'write', 'move', 'rename', 'replace', 'delete', 'editMeta'], true)) {
             $isWriteCheck = true;
         }
+
+        // ToDo: Implement custom check for Canto files
         // Check 4: Does the user have the right to perform the action?
         // (= is he within the file mount borders)
-        /*if (!$this->isWithinFileMountBoundaries($file, $isWriteCheck)) {
+        if (!$this->isWithinFileMountBoundaries($file, $isWriteCheck)) {
             return false;
-        }*/
+        }
 
         $isMissing = false;
         if ($file instanceof File) {
@@ -113,9 +245,9 @@ class ResourceStorage extends CoreResourceStorage
         }
         // Check 2: Does the user has the right to perform the action?
         // (= is he within the file mount borders)
-        if (!$this->isWithinFileMountBoundaries($folder, $isWriteCheck)) {
-            return false;
-        }
+        //if (!$this->isWithinFileMountBoundaries($folder, $isWriteCheck)) {
+        //    return false;
+        //}
         // Check 3: Check the capabilities of the storage (and the driver)
         if ($isReadCheck && !$this->isBrowsable()) {
             return false;
@@ -147,5 +279,19 @@ class ResourceStorage extends CoreResourceStorage
         }
 
         return $allow;
+    }
+
+    protected function normalizeCombinedIdentifier(string $identifier): string
+    {
+        $identifier = trim($identifier);
+        if (preg_match('/^\d+:(.+)$/', $identifier, $matches)) {
+            $identifier = $matches[1];
+        }
+        if (str_contains($identifier, '<>')) {
+            [$scheme, $id] = explode('<>', $identifier, 2);
+            $id = rtrim($id, '/');
+            return $scheme . '<>' . $id;
+        }
+        return rtrim($identifier, '/');
     }
 }

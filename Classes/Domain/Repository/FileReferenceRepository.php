@@ -16,10 +16,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class FileReferenceRepository
 {
-    private ConnectionPool $connectionPool;
     private const TABLE_NAME = 'sys_file_reference';
 
-    public function getFileReferenzesByFileUid(int $uid, int $deletedStatus = 0): ?array
+    public function getFileReferenzesByFileUid(int $uid, int $deletedStatus = 0): array
     {
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
 
@@ -30,7 +29,7 @@ final class FileReferenceRepository
                 $queryBuilder->expr()->eq('uid_local', $uid)
             )->andWhere(
                 $queryBuilder->expr()->eq('deleted', $deletedStatus)
-            )->execute()->fetchAll();
+            )->executeQuery()->fetchAllAssociative();
         return $result;
     }
 }

@@ -7,17 +7,29 @@ services:
   Fairway\CantoSaasFal\:
     resource: '../Classes/*'
 
+  Fairway\CantoSaasFal\Domain\Repository\FileRepository:
+    public: true
+    arguments:
+      - '@TYPO3\CMS\Core\Resource\ResourceFactory'
+
   Fairway\CantoSaasFal\Browser\CantoAssetBrowser:
     shared: false
     public: true
     tags:
       - name: recordlist.elementbrowser
 
-  Fairway\CantoSaasFal\Browser\CantoAssetBrowserV11AndV10:
+  Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12:
     shared: false
     public: true
     tags:
       - name: recordlist.elementbrowser
+
+
+  Fairway\CantoSaasFal\Form\Container\FileControlContainer:
+    tags:
+      - name: formEngine.node
+        identifier: 'filesControl'
+        priority: 100
 
   Fairway\CantoSaasFal\Hooks\DataHandlerHooks:
     public: true
@@ -65,15 +77,15 @@ services:
         command: 'canto:warmupcache'
 
   Fairway\CantoSaasFal\Command\UpdateMetadataAssetsCommand:
-    calls:
-      - injectCantoFileCache: [ '@cache.canto_file' ]
+    arguments:
+      $cantoFileCache: '@cache.canto_file'
     tags:
       - name: 'console.command'
         command: 'canto:updatemetadataassets'
 
   Fairway\CantoSaasFal\Command\UpdateImageAssetsUsedInFrontendCommand:
-    calls:
-      - injectCantoFileCache: ['@cache.canto_file']
+    arguments:
+      $cantoFileCache: '@cache.canto_file'
     tags:
       - name: 'console.command'
         command: 'canto:updateusedmetadataassets'
@@ -131,12 +143,17 @@ services:
 
   Fairway\CantoSaasFal\Resource\EventListener\BeforeFileProcessingEventListener:
     arguments:
-      - "@Fairway\\CantoSaasFal\\Resource\\Repository\\CantoRepository"
       - "@TYPO3\\CMS\\Core\\Resource\\ProcessedFileRepository"
       - "@Fairway\\CantoSaasFal\\Resource\\MdcUrlGenerator"
     tags:
       - name: event.listener
         identifier: cantoMdcProcessingFileEnricher
+        event: TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent
+
+  Fairway\CantoSaasFal\Resource\EventListener\RetryFailedProcessingEventListener:
+    tags:
+      - name: event.listener
+        identifier: cantoRetryFailedProcessing
         event: TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent
 
   Fairway\CantoSaasFal\Resource\EventListener\AfterFormEnginePageInitializedEventListener:
@@ -167,7 +184,6 @@ services:
         identifier: 'synchronizeFileMetaDataTranslationsAfterUpdate'
         method: 'afterFileMetaDataUpdated'
         event: TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataUpdatedEvent
-
 
   cache.canto_folder:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface

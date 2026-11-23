@@ -12,10 +12,10 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\Metadata;
 
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Event\AfterMetaDataExtractionEvent;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use JsonException;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -28,13 +28,8 @@ use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
 class Extractor implements ExtractorInterface
 {
-    protected CantoRepository $cantoRepository;
-    private EventDispatcher $dispatcher;
-
-    public function __construct(CantoRepository $cantoRepository, EventDispatcher $dispatcher)
+    public function __construct(protected CantoRepository $cantoRepository, private readonly EventDispatcher $dispatcher)
     {
-        $this->cantoRepository = $cantoRepository;
-        $this->dispatcher = $dispatcher;
     }
 
     public function getFileTypeRestrictions(): array
@@ -59,7 +54,7 @@ class Extractor implements ExtractorInterface
 
     public function canProcess(File $file): bool
     {
-        return $file->getStorage()->getDriverType() === CantoDriver::DRIVER_NAME;
+        return $file->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME;
     }
 
     /**
@@ -94,9 +89,9 @@ class Extractor implements ExtractorInterface
             try {
                 $mapping = json_decode($configuration['categoryMapping'], true, 512, JSON_THROW_ON_ERROR);
                 // we currently do not support translating sys_categories
-                $categoryData = $this->applyMappedMetaData($mapping, [], $fileData)[0] ?? [];
+                $categoryData = $this->applyMappedCategoryData($mapping, $fileData);
                 $categories = $this->buildCategoryTree($categoryData);
-            } catch (JsonException $exception) {
+            } catch (JsonException) {
                 // todo: add mapping logging
             }
         }
@@ -118,17 +113,23 @@ class Extractor implements ExtractorInterface
             try {
                 $mapping = json_decode($configuration['metadataMapping'], true, 512, JSON_THROW_ON_ERROR);
                 $metadata = $this->applyMappedMetaData($mapping, $fileData);
-            } catch (JsonException $exception) {
+            } catch (JsonException) {
                 // todo: add mapping logging
             }
         }
 
         $array_filedata = [
-            'width' => (int)($fileData['width'] ?? 0),
-            'height' => (int)($fileData['height'] ?? 0),
             'creator' => $fileData['default']['Author'] ?? '',
             'copyright' => $fileData['default']['Copyright'] ?? '',
         ];
+        $width = $this->resolveDimension($fileData['width'] ?? null, $file->getProperty('width'));
+        $height = $this->resolveDimension($fileData['height'] ?? null, $file->getProperty('height'));
+        if ($width !== null) {
+            $array_filedata['width'] = $width;
+        }
+        if ($height !== null) {
+            $array_filedata['height'] = $height;
+        }
 
         if (isset($fileData['default']['Creation Tool'])) {
             $array_filedata['creator_tool'] = $fileData['default']['Creation Tool'];
@@ -161,6 +162,21 @@ class Extractor implements ExtractorInterface
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($file->getIdentifier());
         $identifier = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
         return $this->cantoRepository->getFileDetails($scheme, $identifier, $useCache);
+    }
+
+    private function resolveDimension(mixed $apiValue, mixed $fallbackValue): ?int
+    {
+        $apiValue = (int)$apiValue;
+        if ($apiValue > 0) {
+            return $apiValue;
+        }
+
+        $fallbackValue = (int)$fallbackValue;
+        if ($fallbackValue > 0) {
+            return $fallbackValue;
+        }
+
+        return null;
     }
 
     private function applyMappedMetaData(array $mapping, array $fileData): array

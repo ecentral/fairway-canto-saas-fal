@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource;
 
+use Exception;
 use Fairway\CantoSaasApi\Client;
 use Fairway\CantoSaasApi\ClientOptions;
 use Psr\Log\LoggerAwareInterface;
@@ -27,11 +28,7 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
     public function createClientFromDriverConfiguration(array $configuration): Client
     {
         $typo3Version = GeneralUtility::makeInstance(Typo3Version::class);
-        if ($typo3Version->getMajorVersion()>11) {
-            $gizzleClient = GeneralUtility::makeInstance(GuzzleClientFactory::class)->getClient();
-        } else {
-            $gizzleClient = GuzzleClientFactory::getClient();
-        }
+        $gizzleClient = GeneralUtility::makeInstance(GuzzleClientFactory::class)->getClient();
 
         $clientOptions = new ClientOptions([
             'cantoName' => $configuration['cantoName'],
@@ -72,7 +69,7 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
 
             return $hierarchy;
 
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return [];
         }
     }
@@ -122,7 +119,7 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
                     if (isset($item['scheme']) && $item['scheme'] === 'image') {
                         $isImage = true;
                     } elseif (isset($item['default']['Content Type']) &&
-                        strpos($item['default']['Content Type'], 'image/') === 0) {
+                        str_starts_with($item['default']['Content Type'], 'image/')) {
                         $isImage = true;
                     } elseif (isset($item['name']) && preg_match('/\.(jpe?g|png|gif|bmp|svg|webp|tiff?)$/i', $item['name'])) {
                         $isImage = true;
@@ -161,7 +158,7 @@ class CantoClientFactory implements LoggerAwareInterface, SingletonInterface
 
             return $assets;
 
-        } catch (\Exception $e) {
+        } catch (Exception) {
             return [];
         }
     }

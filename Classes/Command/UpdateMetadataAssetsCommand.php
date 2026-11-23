@@ -11,34 +11,37 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Command;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
-use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Traits\ClearsCantoFileCacheTrait;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
-use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileRepository;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class UpdateMetadataAssetsCommand extends Command
 {
-    private Extractor $metadataExtractor;
-    private StorageRepository $storageRepository;
-    protected FrontendInterface $cantoFileCache;
-    public function __construct(Extractor $metadataExtractor, StorageRepository $storageRepository)
-    {
-        $this->metadataExtractor = $metadataExtractor;
-        $this->storageRepository = $storageRepository;
-        parent::__construct();
-    }
+    use ClearsCantoFileCacheTrait;
 
-    public function injectCantoFileCache(FrontendInterface $cantoFileCache): void
-    {
+    private const BATCH_SIZE = 200;
+    private const API_PAUSE_AFTER = 1000;
+    private const API_PAUSE_SECONDS = 60;
+    private const PROGRESS_EVERY = 100;
+
+    public function __construct(
+        private Extractor $metadataExtractor,
+        private StorageRepository $storageRepository,
+        FrontendInterface $cantoFileCache
+    ) {
         $this->cantoFileCache = $cantoFileCache;
+        parent::__construct();
     }
 
     protected function configure(): void
@@ -54,47 +57,112 @@ EOF
 
     public function execute(InputInterface $input, OutputInterface $output): int
     {
-        $fileRepository = GeneralUtility::makeInstance(FileRepository::class);
-        assert($fileRepository instanceof FileRepository);
-        $files = $fileRepository->findAll();
-        $counter = 0;
-        foreach ($files as $file) {
-            assert($file instanceof File);
-            $output->writeln('Working on File: ' . $file->getIdentifier() . ' - ' . $file->getName());
-            if ($file->getStorage()->getDriverType() !== CantoDriver::DRIVER_NAME) {
-                continue;
+        $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
+        assert($processedFileRepository instanceof ProcessedFileRepository);
+
+        $storageUids = array_map(
+            static fn ($storage): int => $storage->getUid(),
+            $this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME)
+        );
+
+        if ($storageUids === []) {
+            $output->writeln('No Canto storages found.');
+            return self::SUCCESS;
+        }
+
+        $processedCount = 0;
+        $apiCounter = 0;
+        $lastUid = 0;
+
+        do {
+            $fileRows = $this->fetchNextFileRows($storageUids, $lastUid, self::BATCH_SIZE);
+            if ($fileRows === []) {
+                break;
             }
-            try {
-                //First delete cache
-                $scheme = CantoUtility::getSchemeFromCombinedIdentifier($file->getIdentifier());
-                $identifier = CantoUtility::getIdFromCombinedIdentifier($file->getIdentifier());
-                $combinedIdentifier = CantoUtility::buildCombinedIdentifier($scheme, $identifier);
-                $cacheIdentifier = sha1($combinedIdentifier);
-                if ($this->cantoFileCache->has($cacheIdentifier)) {
-                    //Clear old cache
-                    $this->cantoFileCache->remove($cacheIdentifier);
-                }
 
-                $metaData = $this->metadataExtractor->extractMetaData($file);
+            $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+            assert($resourceFactory instanceof ResourceFactory);
 
-                if ($metaData) {
+            foreach ($fileRows as $fileRow) {
+                $lastUid = (int)$fileRow['uid'];
+
+                try {
+                    $file = $resourceFactory->getFileObject($lastUid, $fileRow);
+
+                    $this->clearCantoCacheForFile($file);
+
+                    $metaData = $this->metadataExtractor->extractMetaData($file);
+                    if ($metaData === []) {
+                        continue;
+                    }
+
                     $file->getMetaData()->add($metaData)->save();
-                    $file->getForLocalProcessing(true);
-                    $processedFileRepository = GeneralUtility::makeInstance(ProcessedFileRepository::class);
+
                     foreach ($processedFileRepository->findAllByOriginalFile($file) as $processedFile) {
                         $processedFile->delete(true);
                     }
+
+                    ++$processedCount;
+                    ++$apiCounter;
+
+                    if ($processedCount % self::PROGRESS_EVERY === 0) {
+                        $output->writeln(sprintf('Processed %d Canto files...', $processedCount));
+                    }
+
+                    if ($apiCounter >= self::API_PAUSE_AFTER) {
+                        $output->writeln(sprintf(
+                            'Processed %d API requests, pausing for %d seconds...',
+                            $apiCounter,
+                            self::API_PAUSE_SECONDS
+                        ));
+                        sleep(self::API_PAUSE_SECONDS);
+                        $apiCounter = 0;
+                    }
+                } catch (Throwable $e) {
+                    $output->writeln(sprintf(
+                        'File UID %d failed: %s',
+                        $lastUid,
+                        $e->getMessage()
+                    ));
                 }
-            } catch (\Exception $e) {
-                $output->writeln('File ' . $file->getIdentifier() . ' failed: ' . $e->getMessage());
-                continue;
+
+                unset($file, $metaData);
             }
-            if (++$counter > 1000) {
-                $counter = 0;
-                // to circumvent API limits we need to pause for 60s after processing a thousand requests
-                sleep(60);
-            }
-        }
+
+            unset($resourceFactory, $fileRows);
+        } while (true);
+
+        $output->writeln(sprintf('Finished. Processed %d Canto files.', $processedCount));
+
         return self::SUCCESS;
+    }
+
+    /**
+     * @param int[] $storageUids
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchNextFileRows(array $storageUids, int $lastUid, int $limit): array
+    {
+        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
+            ->getQueryBuilderForTable('sys_file');
+
+        $result = $queryBuilder
+            ->select('*')
+            ->from('sys_file')
+            ->where(
+                $queryBuilder->expr()->in(
+                    'storage',
+                    $queryBuilder->createNamedParameter($storageUids, Connection::PARAM_INT_ARRAY)
+                ),
+                $queryBuilder->expr()->gt(
+                    'uid',
+                    $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT)
+                )
+            )
+            ->orderBy('uid', 'ASC')
+            ->setMaxResults($limit)
+            ->executeQuery();
+
+        return $result->fetchAllAssociative();
     }
 }

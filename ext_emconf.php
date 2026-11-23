@@ -11,11 +11,11 @@ $EM_CONF['canto_saas_fal'] = [
     'title' => 'Canto SaaS FAL',
     'description' => 'Adds Canto SaaS FAL driver.',
     'category' => 'misc',
-    'version' => '1.2.0',
+    'version' => '1.3.1',
     'constraints' => [
         'depends' => [
-            'typo3' => '10.4.0-11.5.99',
-            'filemetadata' => '10.4.0-11.5.99',
+            'typo3' => '10.4.0-13.4.99',
+            'filemetadata' => '10.4.0-13.4.99',
         ],
     ],
     'state' => 'stable',

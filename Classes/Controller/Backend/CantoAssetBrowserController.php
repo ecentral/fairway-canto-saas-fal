@@ -14,11 +14,11 @@ namespace Fairway\CantoSaasFal\Controller\Backend;
 use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
 use Fairway\CantoSaasFal\Domain\Model\Dto\AssetSearch;
 use Fairway\CantoSaasFal\Pagination\SearchResultPaginator;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Resource\Repository\Exception\InvalidSearchTypeException;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
@@ -35,11 +35,8 @@ class CantoAssetBrowserController
 
     public const SEARCH_IN_FIELD = 'filename';
 
-    protected StorageRepository $storageRepository;
-
-    public function __construct(StorageRepository $storageRepository)
+    public function __construct(protected StorageRepository $storageRepository)
     {
-        $this->storageRepository = $storageRepository;
     }
 
     /**
@@ -138,7 +135,7 @@ class CantoAssetBrowserController
     protected function getCantoStorageByUid(int $uid): ResourceStorage
     {
         $storage = $this->storageRepository->findByUid($uid);
-        if ($storage === null || $storage->getDriverType() !== CantoDriver::DRIVER_NAME) {
+        if ($storage === null || $storage->getDriverType() !== DriverUtility::getDriver()::DRIVER_NAME) {
             throw new NoCantoStorageException('The given storage is not a canto storage.', 1628166504);
         }
         return $storage;

@@ -11,30 +11,20 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Resource\Metadata\MetadataRepository;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Category\Collection\CategoryCollection;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataCreatedEvent;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataUpdatedEvent;
-use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 
 final class SyncMetaDataCategoriesEventListener
 {
     private const TABLE_NAME = 'sys_file_metadata';
 
-    protected Extractor $extractor;
-
-    protected MetadataRepository $metadataRepository;
-
-    protected ResourceFactory $resourceFactory;
-
-    public function __construct(Extractor $extractor, MetadataRepository $metadataRepository, ResourceFactory $resourceFactory)
+    public function __construct(protected Extractor $extractor, protected MetadataRepository $metadataRepository, protected ResourceFactory $resourceFactory)
     {
-        $this->extractor = $extractor;
-        $this->metadataRepository = $metadataRepository;
-        $this->resourceFactory = $resourceFactory;
     }
 
     public function afterFileMetaDataCreated(AfterFileMetaDataCreatedEvent $event): void
@@ -53,7 +43,7 @@ final class SyncMetaDataCategoriesEventListener
     protected function synchronizeCategories(int $fileUid, int $metaDataUid): void
     {
         $file = $this->resourceFactory->getFileObject($fileUid);
-        if (!$file instanceof File || $file->getStorage()->getDriverType() != CantoDriver::DRIVER_NAME) {
+        if ($file->getStorage()->getDriverType() != DriverUtility::getDriver()::DRIVER_NAME) {
             return;
         }
 

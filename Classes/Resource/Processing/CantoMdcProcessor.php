@@ -11,22 +11,17 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Resource\Processing;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\Processing\ProcessorInterface;
 use TYPO3\CMS\Core\Resource\Processing\TaskInterface;
 
-final class CantoMdcProcessor implements ProcessorInterface
+final readonly class CantoMdcProcessor implements ProcessorInterface
 {
-    private CantoRepository $cantoRepository;
-    private MdcUrlGenerator $mdcUrlGenerator;
-
-    public function __construct(CantoRepository $cantoRepository, MdcUrlGenerator $mdcUrlGenerator)
+    public function __construct(private CantoRepository $cantoRepository, private MdcUrlGenerator $mdcUrlGenerator)
     {
-        $this->cantoRepository = $cantoRepository;
-        $this->mdcUrlGenerator = $mdcUrlGenerator;
     }
 
     /**
@@ -35,9 +30,12 @@ final class CantoMdcProcessor implements ProcessorInterface
      */
     public function canProcessTask(TaskInterface $task)
     {
-        if ($task->getSourceFile()->getStorage()->getDriverType() === CantoDriver::DRIVER_NAME) {
+        if ($task->getSourceFile()->getStorage()->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
             $identifier = $task->getTargetFile()->getIdentifier();
             if (CantoUtility::isMdcActivated($task->getSourceFile()->getStorage()->getConfiguration())) {
+                if (!in_array($task->getSourceFile()->getMimeType(), CantoRepository::IMAGE_MIME_TYPE, true)) {
+                    return false;
+                }
                 return true;
             }
         }
@@ -57,14 +55,14 @@ final class CantoMdcProcessor implements ProcessorInterface
         $task->getTargetFile()->setIdentifier(CantoUtility::identifierToProcessedIdentifier($fullFileIdentifier));
         $properties = $task->getTargetFile()->getProperties();
         $properties = array_merge(
-            $properties ?? [],
+            $properties,
             $this->mdcUrlGenerator->resolveImageWidthHeight(
                 $task->getSourceFile(),
                 $task->getConfiguration()
             )
         );
         $properties['processing_url'] = $url;
-        $task->getTargetFile()->updateProperties($properties ?? []);
+        $task->getTargetFile()->updateProperties($properties);
         $task->setExecuted(true);
     }
 }

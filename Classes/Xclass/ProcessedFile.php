@@ -1,0 +1,55 @@
+<?php
+
+/*
+ * This file is part of the "canto_saas_fal" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+namespace Fairway\CantoSaasFal\Xclass;
+
+use Exception;
+use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Resource\ProcessedFile as CoreProcessedFile;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+class ProcessedFile extends CoreProcessedFile
+{
+    public function getForLocalProcessing($writable = false): string
+    {
+        if ($this->hasProperty('local_temp_file') &&
+            $this->getProperty('local_temp_file') &&
+            file_exists($this->getProperty('local_temp_file'))) {
+            return $this->getProperty('local_temp_file');
+        }
+
+        if ($this->hasProperty('processing_url') && $this->getProperty('processing_url')) {
+            try {
+                $url = $this->getProperty('processing_url');
+                $tempDir = Environment::getVarPath() . '/transient/';
+                if (!is_dir($tempDir)) {
+                    GeneralUtility::mkdir_deep($tempDir);
+                }
+
+                $tempFile = $tempDir . 'canto_' . md5($url) . '.' . $this->getExtension();
+
+                if (!file_exists($tempFile)) {
+                    $content = GeneralUtility::getUrl($url);
+                    if ($content !== false) {
+                        GeneralUtility::writeFile($tempFile, $content);
+
+                        $this->updateProperties(['local_temp_file' => $tempFile]);
+                    }
+                }
+
+                if (file_exists($tempFile)) {
+                    return $tempFile;
+                }
+            } catch (Exception) {
+            }
+        }
+
+        return parent::getForLocalProcessing($writable);
+    }
+}

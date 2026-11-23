@@ -15,8 +15,8 @@ use Fairway\CantoSaasApi\Endpoint\Authorization\AuthorizationFailedException;
 use Fairway\CantoSaasApi\Endpoint\Authorization\NotAuthorizedException;
 use Fairway\CantoSaasApi\Http\InvalidResponseException;
 use Fairway\CantoSaasApi\Http\LibraryTree\GetTreeRequest;
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -75,12 +75,12 @@ class WarmupCantoCache extends Command
         $storageUid = (int)$input->getArgument('storageUid');
         if ($storageUid > 0) {
             $storage = $this->storageRepository->findByUid($storageUid);
-            if ($storage && $storage->getDriverType() === CantoDriver::DRIVER_NAME) {
+            if ($storage && $storage->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
                 $storages[] = $storage;
             }
         }
         if ($storages === []) {
-            $storages = $this->storageRepository->findByStorageType(CantoDriver::DRIVER_NAME);
+            $storages = $this->storageRepository->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME);
         }
         return $storages;
     }
@@ -92,7 +92,7 @@ class WarmupCantoCache extends Command
     {
         $cantoRepository = GeneralUtility::makeInstance(CantoRepository::class);
         $cantoRepository->initialize(
-            (string)$storage->getUid(),
+            $storage->getUid(),
             $storage->getConfiguration()
         );
         return $cantoRepository;

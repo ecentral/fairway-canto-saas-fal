@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Form\Container;
 
-use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
+use Fairway\CantoSaasFal\Utility\DriverUtility;
 use Fairway\CantoSaasFal\Utility\SiteConfigurationResolver;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -36,14 +36,11 @@ class InlineControlContainer extends \TYPO3\CMS\Backend\Form\Container\InlineCon
 
     protected function getTargetStorageId(): int
     {
-        $storageId = 0;
-        if ((SiteConfigurationResolver::get('canto_enabled_asset_picker') ?? false) === true) {
-            $storageId = (int)SiteConfigurationResolver::get('canto_asset_picker_storage');
-            if ($storageId === 0) {
-                $storages = $this->getStorageRepository()->findByStorageType(CantoDriver::DRIVER_NAME);
-                if (isset($storages[0])) {
-                    $storageId = $storages[0]->getUid();
-                }
+        $storageId = (int)SiteConfigurationResolver::get('canto_asset_picker_storage') ?? 0;
+        if ($storageId === 0) {
+            $storages = $this->getStorageRepository()->findByStorageType(DriverUtility::getDriver()::DRIVER_NAME);
+            if (isset($storages[0])) {
+                $storageId = $storages[0]->getUid();
             }
         }
         return $storageId;

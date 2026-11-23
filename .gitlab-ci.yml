@@ -1,9 +1,20 @@
 stages:
   - test
+  - prepare-demo-deploy
+  - deploy-demo
+
+.private_packages: &private_packages
+  - composer config bearer.packages.ecentral.dev "${PACKAGES_TOKEN}"
+  - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
+
+.deploy-demo:
+  stage: deploy-demo
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "base"'
 
 validate-composer:
-  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.1
   stage: test
+  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.4
   script:
     - composer validate --no-check-publish --no-check-all --no-interaction
 
@@ -11,44 +22,117 @@ lint-php:
   stage: test
   image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
   script:
-    - find . -name \*.php ! -path "./.Build/*" -exec php -d display_errors=stderr -l {} > /dev/null \;
+    - find . -name \*.php ! -path "./vendor/*" -exec php -d display_errors=stderr -l {} > /dev/null \;
   parallel:
     matrix:
-      - PHP_VERSION: [ '8.1' ]
+      - PHP_VERSION: [ '8.2', '8.3', '8.4' ]
 
 php-cs-fixer:
   stage: test
-  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php8.1
+  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
   before_script:
-    - composer config bearer.packages.ecentral.dev "${PACKAGES_TOKEN}"
-    - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
-    - mkdir -p .composer/cache
-    - COMPOSER_CACHE_DIR=.composer/cache composer install
+    - *private_packages
+    - COMPOSER_CACHE_DIR=.composer/cache composer install --no-interaction
   script:
-    - composer phpcsfixer
+    - composer cs:check
+  parallel:
+    matrix:
+      - PHP_VERSION: [ '8.4' ]
   cache:
     key: composer-cache
     paths:
       - .composer/cache
 
-phpstan-v11:
-  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
+php:rector:
   stage: test
+  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
   before_script:
-    - composer config bearer.packages.ecentral.dev "${PACKAGES_TOKEN}"
-    - composer config repositories.packistry composer https://packages.ecentral.dev/r/fairway
-    - mkdir -p .composer/cache
-    - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-core:^12.4
-    - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-filemetadata:^12.4
-    - composer require --no-interaction --no-ansi --no-progress --no-install typo3/cms-filelist:^12.4
-    - COMPOSER_CACHE_DIR=.composer/cache composer install
-  # TODO: Muss überarbeitet werden
+    - *private_packages
+    - COMPOSER_CACHE_DIR=.composer/cache composer install --no-interaction
   script:
-    - echo "PHPStan check temporarily disabled"
+    - composer rector:check
   parallel:
     matrix:
-      - PHP_VERSION: [ '8.1' ]
+      - PHP_VERSION: [ '8.4' ]
   cache:
     key: composer-cache
     paths:
       - .composer/cache
+
+phpstan:
+  stage: test
+  image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
+  before_script:
+    - *private_packages
+    - composer require --update-with-all-dependencies --no-interaction --no-ansi --no-progress --no-install typo3/minimal:^13.4
+    - COMPOSER_CACHE_DIR=.composer/cache composer install --no-interaction
+  script:
+    - composer analyze:php
+  parallel:
+    matrix:
+      - PHP_VERSION: [ '8.2', '8.3', '8.4' ]
+  cache:
+    key: composer-cache
+    paths:
+      - .composer/cache
+
+generate-demo-deploy:
+  extends: .deploy-demo
+  stage: prepare-demo-deploy
+  image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  script:
+    - |
+      set -eu
+
+      : "${DEMO_SUBDOMAIN:?DEMO_SUBDOMAIN is required}"
+      : "${DEMO_COMPOSER_PACKAGES:?DEMO_COMPOSER_PACKAGES is required}"
+      : "${DEMO_VERSIONS:?DEMO_VERSIONS is required}"
+
+      case "${DEMO_SUBDOMAIN}${DEMO_COMPOSER_PACKAGES}${DEMO_VERSIONS}" in
+        *\"*)
+          echo "DEMO_* variables must not contain double quotes."
+          exit 1
+          ;;
+      esac
+
+      cat > generated-demo-deploy.yml <<'YAML'
+      stages:
+        - deploy-demo
+      YAML
+
+      echo "${DEMO_VERSIONS}" | tr ',' '\n' | while read -r version; do
+        version="$(echo "${version}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+        [ -n "${version}" ] || continue
+
+        {
+          printf '\ndeploy-demo-%s:\n' "${version}"
+          printf '  stage: deploy-demo\n'
+          printf '  trigger:\n'
+          printf '    project: "fairway/demo-server/%s-typo-3-ecentral-de"\n' "${version}"
+          printf '    branch: main\n'
+          printf '    strategy: mirror\n'
+          printf '    inputs:\n'
+          printf '      subdomain: "%s"\n' "${DEMO_SUBDOMAIN}"
+          printf '      composer-packages:\n'
+        } >> generated-demo-deploy.yml
+
+        echo "${DEMO_COMPOSER_PACKAGES}" | tr ',' '\n' | while read -r package; do
+          package="$(echo "${package}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          [ -n "${package}" ] || continue
+          printf '        - "%s"\n' "${package}" >> generated-demo-deploy.yml
+        done
+      done
+  artifacts:
+    paths:
+      - generated-demo-deploy.yml
+
+deploy-demo:
+  extends: .deploy-demo
+  needs:
+    - job: generate-demo-deploy
+      artifacts: true
+  trigger:
+    include:
+      - artifact: generated-demo-deploy.yml
+        job: generate-demo-deploy
+    strategy: mirror

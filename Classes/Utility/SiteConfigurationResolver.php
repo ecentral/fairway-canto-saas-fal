@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Fairway\CantoSaasFal\Utility;
 
+use JsonException;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -29,7 +30,7 @@ final class SiteConfigurationResolver
             $site = (new self())->getCurrentSite();
             $siteConfiguration = $site->getConfiguration();
             return $siteConfiguration[$configurationKey] ?? null;
-        } catch (SiteNotFoundException $exception) {
+        } catch (SiteNotFoundException) {
             return null;
         }
     }
@@ -49,7 +50,7 @@ final class SiteConfigurationResolver
             try {
                 $context = json_decode($ajax['context'], true, 512, JSON_THROW_ON_ERROR);
                 $config = json_decode($context['config'], true, 512, JSON_THROW_ON_ERROR);
-            } catch (\JsonException $exception) {
+            } catch (JsonException) {
             }
             if ($config) {
                 $returnUrl = urldecode($config['originalReturnUrl'] ?? '');
@@ -80,7 +81,10 @@ final class SiteConfigurationResolver
 
     private function getTypo3Request(): ?ServerRequest
     {
-        return $GLOBALS['TYPO3_REQUEST'];
+        if (isset($GLOBALS['TYPO3_REQUEST']) && $GLOBALS['TYPO3_REQUEST'] instanceof ServerRequest) {
+            return $GLOBALS['TYPO3_REQUEST'];
+        }
+        return null;
     }
 
     private function getSiteFinder(): SiteFinder
