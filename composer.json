@@ -49,7 +49,7 @@
     }
   ],
   "require": {
-    "php": "^8",
+    "php": "^8.2",
     "ext-json": "*",
     "typo3/cms-core": "^12 || ^13",
     "typo3/cms-filemetadata": "^12 || ^13",
