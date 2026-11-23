@@ -1,5 +1,9 @@
 ### Update
 
+1.4.0 - TYPO3 v11 and PHP 7.4 are no longer supported, the extension now requires TYPO3 v12 or v13 and PHP 8. Fix file list error when a public URL is generated without a file object, add SVG extension icon and normalize GPL license text
+1.3.2 - Fix broken PDF preview generation, failed previews are generated again once Canto is reachable, update command and repository API usage for TYPO3 v13
+1.3.1 - Faster scheduler commands with batch processing, resolve PDF preview dimensions before TYPO3 processing, use the Canto preview for non-image files instead of the first page rendered by MDC
+1.3.0 - TYPO3 v13 support. The Canto storage is now read-only unless the CantoSaasFalPremium extension is installed. MDC domain and AWS account ID are configured in the storage, the separate metadata and storage configuration was removed and the Canto asset picker can no longer be disabled. Content security policies added for the backend
 1.2.0 - User and group rights for Canto have been added. These can now be customized in the backend under Users and Groups, Canto Files, and Canto Folder.
 1.1.2 - Fix extractor metadata import
 1.1.1 - MDC Cloud Url revised
