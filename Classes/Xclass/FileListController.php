@@ -10,13 +10,14 @@
 namespace Fairway\CantoSaasFal\Xclass;
 
 use Exception;
-use TYPO3\CMS\Backend\Clipboard\Clipboard;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
-use TYPO3\CMS\Backend\View\BackendTemplateView;
+use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Core\Imaging\Icon;
 use TYPO3\CMS\Core\Imaging\IconFactory;
+use TYPO3\CMS\Core\Imaging\IconSize;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -31,13 +32,12 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
      */
     protected function registerButtons()
     {
-        /** @var BackendTemplateView $view */
+        /** @var ModuleTemplate $view */
         $view = $this->view;
-        /** @var ButtonBar $buttonBar */
-        $buttonBar = $view->getModuleTemplate()->getDocHeaderComponent()->getButtonBar();
+        $buttonBar = $view->getDocHeaderComponent()->getButtonBar();
 
         /** @var IconFactory $iconFactory */
-        $iconFactory = $view->getModuleTemplate()->getIconFactory();
+        $iconFactory = GeneralUtility::makeInstance(IconFactory::class);
 
         $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
 
@@ -52,10 +52,15 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                 'imagemode' => $this->filelist->thumbs
             ]
         );
+        if ((new Typo3Version())->getMajorVersion() > 13) {
+            $iconSize = IconSize::SMALL;
+        } else {
+            $iconSize = Icon::SIZE_SMALL;
+        }
         $refreshButton = $buttonBar->makeLinkButton()
             ->setHref($refreshLink)
             ->setTitle($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.reload'))
-            ->setIcon($iconFactory->getIcon('actions-refresh', Icon::SIZE_SMALL));
+            ->setIcon($iconFactory->getIcon('actions-refresh', $iconSize));
         $buttonBar->addButton($refreshButton, ButtonBar::BUTTON_POSITION_RIGHT);
 
         // Level up
@@ -71,7 +76,7 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                     ])
                     ->setHref((string)$uriBuilder->buildUriFromRoute('file_FilelistList', ['id' => $parentFolder->getCombinedIdentifier()]))
                     ->setTitle($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.upOneLevel'))
-                    ->setIcon($iconFactory->getIcon('actions-view-go-up', Icon::SIZE_SMALL));
+                    ->setIcon($iconFactory->getIcon('actions-view-go-up', $iconSize));
                 $buttonBar->addButton($levelUpButton, ButtonBar::BUTTON_POSITION_LEFT, 1);
             }
         } catch (Exception) {
@@ -102,7 +107,7 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                 ))
                 ->setClasses('t3js-drag-uploader-trigger')
                 ->setTitle($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.upload'))
-                ->setIcon($iconFactory->getIcon('actions-edit-upload', Icon::SIZE_SMALL));
+                ->setIcon($iconFactory->getIcon('actions-edit-upload', $iconSize));
             $buttonBar->addButton($uploadButton, ButtonBar::BUTTON_POSITION_LEFT, 1);
         }
 
@@ -122,16 +127,15 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                     ]
                 ))
                 ->setTitle($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.new'))
-                ->setIcon($iconFactory->getIcon('actions-add', Icon::SIZE_SMALL));
+                ->setIcon($iconFactory->getIcon('actions-add', $iconSize));
             $buttonBar->addButton($newButton, ButtonBar::BUTTON_POSITION_LEFT, 1);
         }
 
         // Add paste button if clipboard is initialized
-        if ($this->filelist->clipObj instanceof Clipboard && $this->folderObject->checkActionPermission('write')) {
+        if ($this->folderObject->checkActionPermission('write')) {
             $elFromTable = $this->filelist->clipObj->elFromTable('_FILE');
             if (!empty($elFromTable)) {
                 $addPasteButton = true;
-                $elToConfirm = [];
                 foreach ($elFromTable as $key => $element) {
                     $clipBoardElement = $resourceFactory->retrieveFileOrFolderObject($element);
                     if ($clipBoardElement instanceof Folder && $clipBoardElement->getStorage()->isWithinFolder(
@@ -141,11 +145,10 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                     ) {
                         $addPasteButton = false;
                     }
-                    $elToConfirm[$key] = $clipBoardElement->getName();
                 }
                 if ($addPasteButton) {
                     $confirmText = $this->filelist->clipObj
-                        ->confirmMsgText('_FILE', $this->folderObject->getReadablePath(), 'into', $elToConfirm);
+                        ->confirmMsgText('_FILE', $this->folderObject->getReadablePath(), 'into');
                     $pasteButton = $buttonBar->makeLinkButton()
                         ->setHref($this->filelist->clipObj
                             ->pasteUrl('_FILE', $this->folderObject->getCombinedIdentifier()))
@@ -156,7 +159,7 @@ class FileListController extends \TYPO3\CMS\Filelist\Controller\FileListControll
                             'title' => $lang->getLL('clip_paste')
                         ])
                         ->setTitle($lang->getLL('clip_paste'))
-                        ->setIcon($iconFactory->getIcon('actions-document-paste-into', Icon::SIZE_SMALL));
+                        ->setIcon($iconFactory->getIcon('actions-document-paste-into', $iconSize));
                     $buttonBar->addButton($pasteButton, ButtonBar::BUTTON_POSITION_LEFT, 2);
                 }
             }

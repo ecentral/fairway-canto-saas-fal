@@ -16,12 +16,11 @@ use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
 final readonly class MetadataWebhookEventListener
 {
-    public function __construct(private Extractor $metadataExtractor, private ResourceFactory $resourceFactory, private StorageRepository $storageRepository)
+    public function __construct(private Extractor $metadataExtractor, private StorageRepository $storageRepository)
     {
     }
 
@@ -34,7 +33,7 @@ final readonly class MetadataWebhookEventListener
         $identifier = CantoUtility::buildCombinedIdentifier($event->getScheme(), $event->getId());
         $file = null;
         foreach ($cantoStorages as $storage) {
-            $file = $this->resourceFactory->getFileObjectByStorageAndIdentifier($storage->getUid(), $identifier);
+            $file = $storage->getFileByIdentifier($identifier);
             if ($file instanceof File) {
                 break;
             }

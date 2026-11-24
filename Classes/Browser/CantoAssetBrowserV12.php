@@ -16,7 +16,6 @@ use Fairway\CantoSaasFal\Resource\CantoClientFactory;
 use Fairway\CantoSaasFal\Resource\NoCantoStorageException;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
-use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\ElementBrowser\AbstractElementBrowser;
 use TYPO3\CMS\Backend\ElementBrowser\ElementBrowserInterface;
 use TYPO3\CMS\Backend\Tree\View\LinkParameterProviderInterface;
@@ -38,7 +37,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
         /**
          * @throws NoCantoStorageException
          */
-        protected function initialize(ServerRequestInterface $request): void
+        protected function initialize(): void
         {
             parent::initialize();
 

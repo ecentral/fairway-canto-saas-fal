@@ -64,7 +64,7 @@ phpstan:
   image: registry.gitlab.com/codemonkey1988/docker-composer-image:2-php$PHP_VERSION
   before_script:
     - *private_packages
-    - composer require --update-with-all-dependencies --no-interaction --no-ansi --no-progress --no-install typo3/minimal:^13.4
+    - composer require --update-with-all-dependencies --no-interaction --no-ansi --no-progress --no-install typo3/minimal:^14.3
     - COMPOSER_CACHE_DIR=.composer/cache composer install --no-interaction
   script:
     - composer analyze:php

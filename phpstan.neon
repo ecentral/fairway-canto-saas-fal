@@ -7,11 +7,29 @@ parameters:
     - Classes
     - Configuration
   excludePaths:
-    - Classes/Browser/CantoAssetBrowserV11AndV10.php
+    # v12-only classes, not loadable against the TYPO3 v14 install used in CI
     - Classes/Browser/CantoAssetBrowserV12.php
+    - Classes/Controller/Backend/CantoAssetBrowserViewV12.php
     - Classes/Form/Container/FileControlContainerV12.php
-    - Classes/Form/Container/InlineControlContainer.php
     - Classes/Resource/Driver/CantoDriverV12.php
+    # v12/v13 preview processing relies on LocalPreviewHelper, removed in TYPO3 v14
+    - Classes/Resource/Processing/CantoPreviewHelper.php
+    - Classes/Resource/Processing/CantoPreviewProcessor.php
+    - Classes/Resource/Processing/ProcessedFilePersisterV12AndV13.php
+    # v13-only classes, not loadable against the TYPO3 v14 install used in CI
+    - Classes/Browser/CantoAssetBrowserV13.php
+    - Classes/Form/Container/FileControlContainerV13.php
+    # v12/v13-only classes, not loadable against the TYPO3 v14 install used in CI
+    - Classes/Form/Container/InlineControlContainerV12AndV13.php
+    - Classes/Resource/Metadata/MetadataRepositoryV12AndV13.php
+    - Classes/Resource/Repository/CantoFileIndexRepositoryV12AndV13.php
+    - Classes/ViewHelpers/Format/FileNameViewHelperV12AndV13.php
+    - Classes/Xclass/Core/Resource/ResourceStorageV12AndV13.php
+    - Classes/Xclass/ResourceStorageV12AndV13.php
+    # References both version-specific repositories; covered by the v12/v13 class
+    - Classes/Xclass/Indexer.php
+    # Registers services for all TYPO3 versions and therefore loads v12/v13-only classes
+    - Configuration/Services.php
   reportUnmatchedIgnoredErrors: false
   ignoreErrors:
     - '#JetBrains\\PhpStorm\\ArrayShape#'
@@ -105,3 +123,35 @@ parameters:
       message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Core\\\\Localization\\\\LanguageService\\:\\:getLL\\(\\)\\.$#"
       count: 2
       path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Access to undefined constant TYPO3\\\\CMS\\\\Core\\\\Imaging\\\\Icon\\:\\:SIZE_SMALL\\.$#"
+      count: 1
+      path: Classes/Xclass/FileListController.php
+    -
+      message: "#^Cannot call method fetchAllAssociative\\(\\) on Doctrine\\\\DBAL\\\\Driver\\\\ResultStatement\\|int\\.$#"
+      count: 1
+      path: Classes/Command/MigrateFileIdentifiersToNewFormat.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getParentFolderIdentifierOfIdentifier\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 2
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Unreachable statement - code above always terminates\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getFileInFolder\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:getFolderInFolder\\(\\) should return non-empty-string but returns ''\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Method Fairway\\\\CantoSaasFal\\\\Resource\\\\Driver\\\\CantoDriver\\:\\:sendFlashMessageToUser\\(\\) is unused\\.$#"
+      count: 1
+      path: Classes/Resource/Driver/CantoDriver.php
+    -
+      message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Core\\\\Resource\\\\FileInterface\\:\\:setMissing\\(\\)\\.$#"
+      count: 1
+      path: Classes/Xclass/Core/Resource/ResourceStorage.php

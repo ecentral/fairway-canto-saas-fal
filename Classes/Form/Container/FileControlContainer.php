@@ -43,10 +43,13 @@ final class FileControlContainer extends FilesControlContainerCore
     }
     /**
      * Generate buttons to select, reference and upload files.
+     * @param array $inlineStructure
+     * @param array $inlineConfiguration
+     * @param FileExtensionFilter $fileExtensionFilter
      */
-    protected function getFileSelectors(array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
+    protected function getFileSelectors(array $inlineStructure, array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
     {
-        $rval = parent::getFileSelectors($inlineConfiguration, $fileExtensionFilter);
+        $rval = parent::getFileSelectors($inlineStructure, $inlineConfiguration, $fileExtensionFilter);
         /** @var StorageRepository $storageReporitory */
         $storageReporitory = GeneralUtility::makeInstance(StorageRepository::class);
         $storages = $storageReporitory->findAll();
@@ -81,7 +84,8 @@ final class FileControlContainer extends FilesControlContainerCore
         if (isset($inlineConfiguration['allowed'])) {
             $allowed = $inlineConfiguration['allowed'];
         }
-        $currentStructureDomObjectIdPrefix = $this->inlineStackProcessor->getCurrentStructureDomObjectIdPrefix(
+        $currentStructureDomObjectIdPrefix = $this->inlineStackProcessor->getDomObjectIdPrefixFromStructure(
+            $this->data['inlineStructure'],
             $this->data['inlineFirstPid']
         );
         $objectPrefix = $currentStructureDomObjectIdPrefix . '-' . $foreign_table;

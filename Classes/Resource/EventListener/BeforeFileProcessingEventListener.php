@@ -14,6 +14,7 @@ namespace Fairway\CantoSaasFal\Resource\EventListener;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
 use Fairway\CantoSaasFal\Resource\MdcUrlGenerator;
+use Fairway\CantoSaasFal\Resource\Processing\ProcessedFilePersisterInterface;
 use Fairway\CantoSaasFal\Resource\Repository\CantoRepository;
 use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Throwable;
@@ -21,12 +22,11 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileProcessingEvent;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
-use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final readonly class BeforeFileProcessingEventListener
 {
-    public function __construct(private ProcessedFileRepository $processedFileRepository, private MdcUrlGenerator $mdcUrlGenerator)
+    public function __construct(private ProcessedFilePersisterInterface $processedFilePersister, private MdcUrlGenerator $mdcUrlGenerator)
     {
     }
 
@@ -62,7 +62,7 @@ final readonly class BeforeFileProcessingEventListener
         $processedFile->setName($processedFile->getOriginalFile()->getName());
 
         if ($processedFile->isNew() || $processedFile->getUid() === 0) {
-            $this->processedFileRepository->add($processedFile);
+            $this->processedFilePersister->persist($processedFile, $event->getTaskType(), $configuration);
         }
         $properties = $processedFile->getProperties();
         $properties = array_merge($properties, $this->mdcUrlGenerator->resolveImageWidthHeight(
@@ -95,6 +95,6 @@ final readonly class BeforeFileProcessingEventListener
             $processedFile->setName($processedFile->getOriginalFile()->getName());
         }
         $event->setProcessedFile($processedFile);
-        $this->processedFileRepository->add($processedFile);
+        $this->processedFilePersister->persist($processedFile, $event->getTaskType(), $event->getConfiguration());
     }
 }

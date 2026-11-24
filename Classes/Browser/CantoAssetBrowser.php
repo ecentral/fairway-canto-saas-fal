@@ -24,9 +24,9 @@ use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\VersionNumberUtility;
-use TYPO3\CMS\Core\View\FluidViewAdapter;
+use TYPO3\CMS\Fluid\View\FluidViewAdapter;
 
-if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>=')) {
+if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '14.0.0', '>=')) {
     final class CantoAssetBrowser extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
     {
         protected ResourceStorage $storage;
