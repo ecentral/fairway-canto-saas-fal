@@ -433,8 +433,8 @@ class CantoRepository
 
         try {
             $folderIdentifier = '';
-            if ($this->driverConfiguration['rootFolderScheme'] === CantoUtility::SCHEME_FOLDER
-                && $this->driverConfiguration['rootFolder'] !== '') {
+            if (($this->driverConfiguration['rootFolderScheme'] ?? CantoUtility::SCHEME_FOLDER) === CantoUtility::SCHEME_FOLDER
+                && ($this->driverConfiguration['rootFolder'] ?? '') !== '') {
                 $folderIdentifier = $this->driverConfiguration['rootFolder'];
             }
             $response = $this->client->libraryTree()->getTree(new GetTreeRequest($folderIdentifier));
