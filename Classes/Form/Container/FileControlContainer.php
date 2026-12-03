@@ -74,11 +74,6 @@ final class FileControlContainer extends FilesControlContainerCore
      */
     private function renderAssetPickerButton(array $inlineConfiguration, int $storageId, string $storageName): string
     {
-        $buttonStyle = '';
-        if (isset($inlineConfiguration['inline']['inlineNewRelationButtonStyle'])) {
-            $buttonStyle = ' style="' . $inlineConfiguration['inline']['inlineNewRelationButtonStyle'] . '"';
-        }
-
         $foreign_table = $inlineConfiguration['foreign_table'];
         $allowed = '';
         if (isset($inlineConfiguration['allowed'])) {
@@ -93,12 +88,25 @@ final class FileControlContainer extends FilesControlContainerCore
         $title = 'Add file';
         $title .= ' [' . $storageName . ']';
 
-        $browserParams = '|||' . $allowed . '|' . $objectPrefix . '|' . $storageId;
-        $icon = '';
-        return <<<HTML
-<button type="button" class="btn btn-default t3js-element-browser" data-mode="cantosaas" data-params="$browserParams" $buttonStyle title="$title">
-$icon $title
-</button>
-HTML;
+        // TYPO3 v14 builds the element browser URL from dedicated data attributes
+        // instead of the legacy "data-params" / bparams string. The Canto storage
+        // uid is handed over as entry point, which is passed to the browser URL
+        // as "expandFolder" query argument.
+        $attributes = [
+            'type' => 'button',
+            'class' => 'btn btn-default t3js-element-browser',
+            'data-mode' => 'cantosaas',
+            'data-allowed-types' => $allowed,
+            'data-irre-object-id' => $objectPrefix,
+            'data-entry-point' => (string)$storageId,
+            'title' => $title,
+        ];
+        if (isset($inlineConfiguration['inline']['inlineNewRelationButtonStyle'])) {
+            $attributes['style'] = $inlineConfiguration['inline']['inlineNewRelationButtonStyle'];
+        }
+
+        return '<button ' . GeneralUtility::implodeAttributes($attributes, true) . '>'
+            . htmlspecialchars($title)
+            . '</button>';
     }
 }
