@@ -58,7 +58,13 @@ final class FileControlContainer extends FilesControlContainerCore
             foreach ($storages as $storage) {
                 if ($storage->getDriverType() == 'Canto') {
                     if ($storage->getUid() > 0) {
-                        $newbuttonData = $this->renderAssetPickerButton($inlineConfiguration, $storage->getUid(), $storage->getName());
+                        $newbuttonData = $this->renderAssetPickerButton(
+                            $inlineConfiguration,
+                            $inlineStructure,
+                            $fileExtensionFilter,
+                            $storage->getUid(),
+                            $storage->getName()
+                        );
                         $rval[count($rval)] = $newbuttonData;
                     }
                 }
@@ -69,29 +75,31 @@ final class FileControlContainer extends FilesControlContainerCore
 
     /**
      * @param array<string, mixed> $inlineConfiguration
+     * @param array<string, mixed> $inlineStructure
      * @param int $storageId
      * @return string
      */
-    private function renderAssetPickerButton(array $inlineConfiguration, int $storageId, string $storageName): string
-    {
-        $foreign_table = $inlineConfiguration['foreign_table'];
-        $allowed = '';
-        if (isset($inlineConfiguration['allowed'])) {
-            $allowed = $inlineConfiguration['allowed'];
-        }
+    private function renderAssetPickerButton(
+        array $inlineConfiguration,
+        array $inlineStructure,
+        FileExtensionFilter $fileExtensionFilter,
+        int $storageId,
+        string $storageName
+    ): string {
+        // "type=file" fields do not define "foreign_table" in their TCA. They
+        // always reference sys_file_reference, which is also what the core file
+        // selector uses to build the IRRE object prefix.
+        $foreignTable = (string)($inlineConfiguration['foreign_table'] ?? 'sys_file_reference');
+        $allowed = implode(',', $fileExtensionFilter->getAllowedFileExtensions() ?? []);
         $currentStructureDomObjectIdPrefix = $this->inlineStackProcessor->getDomObjectIdPrefixFromStructure(
-            $this->data['inlineStructure'],
+            $inlineStructure,
             $this->data['inlineFirstPid']
         );
-        $objectPrefix = $currentStructureDomObjectIdPrefix . '-' . $foreign_table;
+        $objectPrefix = $currentStructureDomObjectIdPrefix . '-' . $foreignTable;
 
         $title = 'Add file';
         $title .= ' [' . $storageName . ']';
 
-        // TYPO3 v14 builds the element browser URL from dedicated data attributes
-        // instead of the legacy "data-params" / bparams string. The Canto storage
-        // uid is handed over as entry point, which is passed to the browser URL
-        // as "expandFolder" query argument.
         $attributes = [
             'type' => 'button',
             'class' => 'btn btn-default t3js-element-browser',
