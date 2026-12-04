@@ -1,5 +1,5 @@
 ### Update
-
+2.0.0 - Add TYPO3 v14 support
 1.4.0 - TYPO3 v11 and PHP below 8.2 are no longer supported, the extension now requires TYPO3 v12 or v13 and PHP 8.2. Fix file list error when a public URL is generated without a file object, add TYPO3 documentation and SVG extension icon, normalize GPL license text
 1.3.2 - Fix broken PDF preview generation, failed previews are generated again once Canto is reachable, update command and repository API usage for TYPO3 v13
 1.3.1 - Faster scheduler commands with batch processing, resolve PDF preview dimensions before TYPO3 processing, use the Canto preview for non-image files instead of the first page rendered by MDC

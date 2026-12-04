@@ -7,7 +7,7 @@ The technical and organizational requirements must be met before the Fairway Can
 TYPO3
 =====
 
-The extension supports TYPO3 **12 LTS and 13 LTS**. TYPO3 11 is no longer supported since version 1.4.0.
+The extension supports TYPO3 **12 LTS, 13 LTS and 14 LTS**. TYPO3 11 is no longer supported since version 1.4.0.
 
 PHP
 ===
@@ -42,18 +42,18 @@ Technical dependencies
 
 #. **TYPO3 Core:**
 
-   * Composer requirement: ``^12 || ^13``
-   * Extension Manager constraint: ``12.4.0-13.4.99``
+   * Composer requirement: ``^12 || ^13 || 14``
+   * Extension Manager constraint: ``12.4.0-14.3.99``
 
 #. **TYPO3 filemetadata:**
 
-   * Composer requirement: ``^12 || ^13``
-   * Extension Manager constraint: ``12.4.0-13.4.99``
+   * Composer requirement: ``^12 || ^13 || 14``
+   * Extension Manager constraint: ``12.4.0-14.3.99``
 
 #. **TYPO3 filelist:**
 
-   * Composer requirement: ``^12 || ^13``
-   * Extension Manager constraint: ``12.4.0-13.4.99``
+   * Composer requirement: ``^12 || ^13 || ^14``
+   * Extension Manager constraint: ``12.4.0-14.3.99``
 #. **Extension key:** ``canto_saas_fal``
 #. **Composer package:** ``fairway/canto-saas-fal``
 #. **Required API package:** ``fairway/canto-saas-api``
