@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Resource\EventListener;
 
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
-use Fairway\CantoSaasFal\Resource\Metadata\MetadataRepository;
+use Fairway\CantoSaasFal\Resource\Metadata\MetadataRepositoryInterface;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Category\Collection\CategoryCollection;
 use TYPO3\CMS\Core\Resource\Event\AfterFileMetaDataCreatedEvent;
@@ -23,7 +23,7 @@ final class SyncMetaDataCategoriesEventListener
 {
     private const TABLE_NAME = 'sys_file_metadata';
 
-    public function __construct(protected Extractor $extractor, protected MetadataRepository $metadataRepository, protected ResourceFactory $resourceFactory)
+    public function __construct(protected Extractor $extractor, protected MetadataRepositoryInterface $metadataRepository, protected ResourceFactory $resourceFactory)
     {
     }
 

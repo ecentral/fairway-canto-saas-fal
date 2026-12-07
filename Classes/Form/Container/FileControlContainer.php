@@ -43,10 +43,13 @@ final class FileControlContainer extends FilesControlContainerCore
     }
     /**
      * Generate buttons to select, reference and upload files.
+     * @param array $inlineStructure
+     * @param array $inlineConfiguration
+     * @param FileExtensionFilter $fileExtensionFilter
      */
-    protected function getFileSelectors(array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
+    protected function getFileSelectors(array $inlineStructure, array $inlineConfiguration, FileExtensionFilter $fileExtensionFilter): array
     {
-        $rval = parent::getFileSelectors($inlineConfiguration, $fileExtensionFilter);
+        $rval = parent::getFileSelectors($inlineStructure, $inlineConfiguration, $fileExtensionFilter);
         /** @var StorageRepository $storageReporitory */
         $storageReporitory = GeneralUtility::makeInstance(StorageRepository::class);
         $storages = $storageReporitory->findAll();
@@ -55,7 +58,13 @@ final class FileControlContainer extends FilesControlContainerCore
             foreach ($storages as $storage) {
                 if ($storage->getDriverType() == 'Canto') {
                     if ($storage->getUid() > 0) {
-                        $newbuttonData = $this->renderAssetPickerButton($inlineConfiguration, $storage->getUid(), $storage->getName());
+                        $newbuttonData = $this->renderAssetPickerButton(
+                            $inlineConfiguration,
+                            $inlineStructure,
+                            $fileExtensionFilter,
+                            $storage->getUid(),
+                            $storage->getName()
+                        );
                         $rval[count($rval)] = $newbuttonData;
                     }
                 }
@@ -66,35 +75,46 @@ final class FileControlContainer extends FilesControlContainerCore
 
     /**
      * @param array<string, mixed> $inlineConfiguration
+     * @param array<string, mixed> $inlineStructure
      * @param int $storageId
      * @return string
      */
-    private function renderAssetPickerButton(array $inlineConfiguration, int $storageId, string $storageName): string
-    {
-        $buttonStyle = '';
-        if (isset($inlineConfiguration['inline']['inlineNewRelationButtonStyle'])) {
-            $buttonStyle = ' style="' . $inlineConfiguration['inline']['inlineNewRelationButtonStyle'] . '"';
-        }
-
-        $foreign_table = $inlineConfiguration['foreign_table'];
-        $allowed = '';
-        if (isset($inlineConfiguration['allowed'])) {
-            $allowed = $inlineConfiguration['allowed'];
-        }
-        $currentStructureDomObjectIdPrefix = $this->inlineStackProcessor->getCurrentStructureDomObjectIdPrefix(
+    private function renderAssetPickerButton(
+        array $inlineConfiguration,
+        array $inlineStructure,
+        FileExtensionFilter $fileExtensionFilter,
+        int $storageId,
+        string $storageName
+    ): string {
+        // "type=file" fields do not define "foreign_table" in their TCA. They
+        // always reference sys_file_reference, which is also what the core file
+        // selector uses to build the IRRE object prefix.
+        $foreignTable = (string)($inlineConfiguration['foreign_table'] ?? 'sys_file_reference');
+        $allowed = implode(',', $fileExtensionFilter->getAllowedFileExtensions() ?? []);
+        $currentStructureDomObjectIdPrefix = $this->inlineStackProcessor->getDomObjectIdPrefixFromStructure(
+            $inlineStructure,
             $this->data['inlineFirstPid']
         );
-        $objectPrefix = $currentStructureDomObjectIdPrefix . '-' . $foreign_table;
+        $objectPrefix = $currentStructureDomObjectIdPrefix . '-' . $foreignTable;
 
         $title = 'Add file';
         $title .= ' [' . $storageName . ']';
 
-        $browserParams = '|||' . $allowed . '|' . $objectPrefix . '|' . $storageId;
-        $icon = '';
-        return <<<HTML
-<button type="button" class="btn btn-default t3js-element-browser" data-mode="cantosaas" data-params="$browserParams" $buttonStyle title="$title">
-$icon $title
-</button>
-HTML;
+        $attributes = [
+            'type' => 'button',
+            'class' => 'btn btn-default t3js-element-browser',
+            'data-mode' => 'cantosaas',
+            'data-allowed-types' => $allowed,
+            'data-irre-object-id' => $objectPrefix,
+            'data-entry-point' => (string)$storageId,
+            'title' => $title,
+        ];
+        if (isset($inlineConfiguration['inline']['inlineNewRelationButtonStyle'])) {
+            $attributes['style'] = $inlineConfiguration['inline']['inlineNewRelationButtonStyle'];
+        }
+
+        return '<button ' . GeneralUtility::implodeAttributes($attributes, true) . '>'
+            . htmlspecialchars($title)
+            . '</button>';
     }
 }

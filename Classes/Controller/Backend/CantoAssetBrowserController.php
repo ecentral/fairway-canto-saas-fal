@@ -23,12 +23,12 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Pagination\SimplePagination;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Fluid\View\StandaloneView;
 
 class CantoAssetBrowserController
 {
@@ -53,8 +53,7 @@ class CantoAssetBrowserController
         $search = $this->buildAssetSearchObject($request);
         $paginator = new SearchResultPaginator($search, $cantoRepository, $page);
 
-        $view = $this->initializeView();
-        $view->setTemplate('SearchResults');
+        $view = $this->initializeView($request);
         $view->assignMultiple([
             'results' => $paginator,
             'pagination' => new SimplePagination($paginator),
@@ -151,18 +150,12 @@ class CantoAssetBrowserController
         return $cantoRepository;
     }
 
-    protected function initializeView(): StandaloneView
+    protected function initializeView(ServerRequestInterface $request): CantoAssetBrowserViewInterface
     {
-        $view = GeneralUtility::makeInstance(StandaloneView::class);
-        $view->setLayoutRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Layouts/'
-        ]);
-        $view->setPartialRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Partials/',
-        ]);
-        $view->setTemplateRootPaths([
-            100 => 'EXT:canto_saas_fal/Resources/Private/Templates/CantoAssetBrowser/Ajax/'
-        ]);
-        return $view;
+        if ((new Typo3Version())->getMajorVersion() < 13) {
+            return GeneralUtility::makeInstance(CantoAssetBrowserViewV12::class);
+        }
+
+        return GeneralUtility::makeInstance(CantoAssetBrowserView::class, $request);
     }
 }

@@ -12,7 +12,9 @@ declare(strict_types=1);
 namespace Fairway\CantoSaasFal\Xclass;
 
 use Fairway\CantoSaasFal\Resource\Repository\CantoFileIndexRepository;
+use Fairway\CantoSaasFal\Resource\Repository\CantoFileIndexRepositoryV12AndV13;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\Index\FileIndexRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -21,7 +23,11 @@ class Indexer extends \TYPO3\CMS\Core\Resource\Index\Indexer
     protected function getFileIndexRepository(): FileIndexRepository
     {
         if ($this->storage->getDriverType() === DriverUtility::getDriver()::DRIVER_NAME) {
-            return GeneralUtility::makeInstance(CantoFileIndexRepository::class);
+            $repositoryClass = (new Typo3Version())->getMajorVersion() < 14
+                ? CantoFileIndexRepositoryV12AndV13::class
+                : CantoFileIndexRepository::class;
+
+            return GeneralUtility::makeInstance($repositoryClass);
         }
         return parent::getFileIndexRepository();
     }

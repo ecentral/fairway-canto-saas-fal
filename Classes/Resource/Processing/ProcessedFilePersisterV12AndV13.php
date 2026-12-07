@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "canto_saas_fal" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+namespace Fairway\CantoSaasFal\Resource\Processing;
+
+use TYPO3\CMS\Core\Resource\ProcessedFile;
+use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+
+final readonly class ProcessedFilePersisterV12AndV13 implements ProcessedFilePersisterInterface
+{
+    public function __construct(private ProcessedFileRepository $processedFileRepository)
+    {
+    }
+
+    public function persist(ProcessedFile $processedFile, string $taskType, array $configuration): void
+    {
+        $this->processedFileRepository->add($processedFile);
+    }
+}

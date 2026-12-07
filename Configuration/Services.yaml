@@ -6,30 +6,37 @@ services:
 
   Fairway\CantoSaasFal\:
     resource: '../Classes/*'
+    # Version-specific classes are registered in Services.php
+    exclude:
+      - '../Classes/Browser/CantoAssetBrowser.php'
+      - '../Classes/Browser/CantoAssetBrowserV12.php'
+      - '../Classes/Browser/CantoAssetBrowserV13.php'
+      - '../Classes/Controller/Backend/CantoAssetBrowserView.php'
+      - '../Classes/Controller/Backend/CantoAssetBrowserViewV12.php'
+      - '../Classes/Form/Container/FileControlContainer.php'
+      - '../Classes/Form/Container/FileControlContainerV12.php'
+      - '../Classes/Form/Container/FileControlContainerV13.php'
+      - '../Classes/Form/Container/InlineControlContainer.php'
+      - '../Classes/Form/Container/InlineControlContainerV12AndV13.php'
+      - '../Classes/Resource/Metadata/MetadataRepository.php'
+      - '../Classes/Resource/Metadata/MetadataRepositoryV12AndV13.php'
+      - '../Classes/Resource/Processing/CantoPreviewHelper.php'
+      - '../Classes/Resource/Processing/CantoPreviewProcessor.php'
+      - '../Classes/Resource/Processing/CantoPreviewProcessorV14.php'
+      - '../Classes/Resource/Processing/ProcessedFilePersister.php'
+      - '../Classes/Resource/Processing/ProcessedFilePersisterV12AndV13.php'
+      - '../Classes/Resource/Repository/CantoFileIndexRepository.php'
+      - '../Classes/Resource/Repository/CantoFileIndexRepositoryV12AndV13.php'
+      - '../Classes/ViewHelpers/Format/FileNameViewHelperV12AndV13.php'
+      - '../Classes/Xclass/Core/Resource/ResourceStorage.php'
+      - '../Classes/Xclass/Core/Resource/ResourceStorageV12AndV13.php'
+      - '../Classes/Xclass/ResourceStorage.php'
+      - '../Classes/Xclass/ResourceStorageV12AndV13.php'
 
   Fairway\CantoSaasFal\Domain\Repository\FileRepository:
     public: true
     arguments:
       - '@TYPO3\CMS\Core\Resource\ResourceFactory'
-
-  Fairway\CantoSaasFal\Browser\CantoAssetBrowser:
-    shared: false
-    public: true
-    tags:
-      - name: recordlist.elementbrowser
-
-  Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12:
-    shared: false
-    public: true
-    tags:
-      - name: recordlist.elementbrowser
-
-
-  Fairway\CantoSaasFal\Form\Container\FileControlContainer:
-    tags:
-      - name: formEngine.node
-        identifier: 'filesControl'
-        priority: 100
 
   Fairway\CantoSaasFal\Hooks\DataHandlerHooks:
     public: true
@@ -46,9 +53,6 @@ services:
       - '@cache.canto_file'
 
   Fairway\CantoSaasFal\Resource\Metadata\Extractor:
-    public: true
-
-  Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessor:
     public: true
 
   Fairway\CantoSaasFal\Resource\Processing\CantoMdcProcessor:
@@ -142,9 +146,6 @@ services:
         event: Fairway\CantoSaasFal\Resource\Event\IncomingWebhookEvent
 
   Fairway\CantoSaasFal\Resource\EventListener\BeforeFileProcessingEventListener:
-    arguments:
-      - "@TYPO3\\CMS\\Core\\Resource\\ProcessedFileRepository"
-      - "@Fairway\\CantoSaasFal\\Resource\\MdcUrlGenerator"
     tags:
       - name: event.listener
         identifier: cantoMdcProcessingFileEnricher

@@ -16,6 +16,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use ReflectionClass;
 use TYPO3\CMS\Backend\Controller\EditDocumentController;
 use TYPO3\CMS\Backend\Controller\Event\AfterFormEnginePageInitializedEvent;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -38,7 +39,11 @@ final class AfterFormEnginePageInitializedEventListener
         if ($pageArguments != null) {
             $router = $pageArguments->getRoute();
             if ($request->getMethod() === 'POST' && $router->getPath() === '/record/edit') {
-                $data = $this->accessProtectedDataProperty($controller);
+                if ((new Typo3Version())->getMajorVersion() >= 14) {
+                    $data = $request->getParsedBody()['data'] ?? $request->getQueryParams()['data'] ?? [];
+                } else {
+                    $data = $this->accessProtectedDataProperty($controller);
+                }
                 if (isset($data['sys_file_metadata'])) {
                     $exporter = GeneralUtility::getContainer()->get(Exporter::class);
                     assert($exporter instanceof Exporter);

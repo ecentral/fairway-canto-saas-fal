@@ -7,11 +7,10 @@
  * LICENSE file that was distributed with this source code.
  */
 
-use Fairway\CantoSaasFal\Browser\CantoAssetBrowser;
-use Fairway\CantoSaasFal\Browser\CantoAssetBrowserV12;
 use Fairway\CantoSaasFal\Controller\MetadataWebhookController;
 use Fairway\CantoSaasFal\Form\Container\FileControlContainer;
 use Fairway\CantoSaasFal\Form\Container\FileControlContainerV12;
+use Fairway\CantoSaasFal\Form\Container\FileControlContainerV13;
 use Fairway\CantoSaasFal\Hooks\DataHandlerHooks;
 use Fairway\CantoSaasFal\Middleware\RequestCantoMiddleware;
 use Fairway\CantoSaasFal\Resource\Driver\CantoDriver;
@@ -19,6 +18,8 @@ use Fairway\CantoSaasFal\Resource\Driver\CantoDriverV12;
 use Fairway\CantoSaasFal\Resource\Metadata\Extractor;
 use Fairway\CantoSaasFal\Resource\Processing\CantoMdcProcessor;
 use Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessor;
+use Fairway\CantoSaasFal\Resource\Processing\CantoPreviewProcessorV14;
+use Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorageV12AndV13;
 use TYPO3\CMS\Backend\Form\Container\FilesControlContainer;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
@@ -49,7 +50,9 @@ $driverRegistry->registerDriverClass(
 );
 // Register canto specific file processors.
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['processors']['CantoPreviewProcessor'] = [
-    'className' => CantoPreviewProcessor::class,
+    'className' => $currentTypo3MajorVersion < 14
+        ? CantoPreviewProcessor::class
+        : CantoPreviewProcessorV14::class,
     'before' => [
         'SvgImageProcessor',
     ],
@@ -67,9 +70,6 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['processors']['CantoMdcProcessor'] = [
 ];
 
 // Register XClasses to handle multi folder assignments.
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][ResourceStorage::class] = [
-    'className' => \Fairway\CantoSaasFal\Xclass\ResourceStorage::class,
-];
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][Indexer::class] = [
     'className' => \Fairway\CantoSaasFal\Xclass\Indexer::class,
 ];
@@ -81,26 +81,29 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][FileListController::class] = [
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['processDatamapClass'][1627626213]
     = DataHandlerHooks::class;
 
-if ($currentTypo3MajorVersion < 13) {
+if ($currentTypo3MajorVersion === 12) {
 
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
-        'nodeName' => FilesControlContainer::NODE_TYPE_IDENTIFIER,
+        'nodeName' => 'file',
         'priority' => 100,
         'class' => FileControlContainerV12::class,
     ];
-
-    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
-        = CantoAssetBrowserV12::class;
 }
 
-if ($currentTypo3MajorVersion >= 12) {
+if ($currentTypo3MajorVersion === 13) {
+
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1628070217] = [
+        'nodeName' => 'file',
+        'priority' => 100,
+        'class' => FileControlContainerV13::class,
+    ];
+}
+
+if ($currentTypo3MajorVersion > 13) {
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][FilesControlContainer::class] = [
         'className' => FileControlContainer::class,
     ];
-    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ElementBrowsers']['canto']
-        = CantoAssetBrowser::class;
 }
-
 $extractorRegistry = GeneralUtility::makeInstance(ExtractorRegistry::class);
 $extractorRegistry->registerExtractionService(Extractor::class);
 unset($extractorRegistry);
@@ -160,7 +163,9 @@ ExtensionUtility::configurePlugin(
 );
 
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][ResourceStorage::class] = [
-    'className' => Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorage::class,
+    'className' => $currentTypo3MajorVersion < 14
+        ? ResourceStorageV12AndV13::class
+        : Fairway\CantoSaasFal\Xclass\Core\Resource\ResourceStorage::class,
 ];
 
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['middleware'][RequestCantoMiddleware::class] = [

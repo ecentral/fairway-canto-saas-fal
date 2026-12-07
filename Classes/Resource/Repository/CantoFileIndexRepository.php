@@ -19,34 +19,37 @@ use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\Index\FileIndexRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class CantoFileIndexRepository extends FileIndexRepository
+readonly class CantoFileIndexRepository extends FileIndexRepository
 {
+    protected const TABLE_NAME = 'sys_file';
     protected array $fieldsWithTableNamePrefix;
 
-    public function __construct(EventDispatcherInterface $eventDispatcher)
-    {
-        parent::__construct($eventDispatcher);
+    public function __construct(
+        private EventDispatcherInterface $eventDispatcher,
+        private ConnectionPool $connectionPool,
+    ) {
+        parent::__construct($eventDispatcher, $connectionPool);
         $this->fieldsWithTableNamePrefix = array_map(
-            fn ($fieldName) => sprintf('%s.%s', $this->table, $fieldName),
-            $this->fields
+            fn ($fieldName) => sprintf('%s.%s', self::TABLE_NAME, $fieldName),
+            self::FIELDS
         );
     }
 
-    public function findByFolder(Folder $folder): ?array
+    public function findByFolder(Folder $folder): array
     {
         /** @var QueryBuilder $queryBuilder */
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getQueryBuilderForTable($this->table);
+            ->getQueryBuilderForTable(self::TABLE_NAME);
 
         $result = $queryBuilder
             ->select(...$this->fieldsWithTableNamePrefix)
-            ->from($this->table)
+            ->from(self::TABLE_NAME)
             ->leftJoin(
-                $this->table,
+                self::TABLE_NAME,
                 'sys_file_canto_album',
                 'sys_file_canto_album',
                 $queryBuilder->expr()->eq(
-                    $this->table . '.uid',
+                    self::TABLE_NAME . '.uid',
                     $queryBuilder->quoteIdentifier('sys_file_canto_album.file')
                 )
             )
@@ -56,11 +59,11 @@ class CantoFileIndexRepository extends FileIndexRepository
                     $queryBuilder->createNamedParameter($folder->getIdentifier())
                 ),
                 $queryBuilder->expr()->eq(
-                    $this->table . '.storage',
+                    self::TABLE_NAME . '.storage',
                     $queryBuilder->createNamedParameter($folder->getStorage()->getUid(), Connection::PARAM_INT)
                 )
             )
-            ->groupBy($this->table . '.uid')
+            ->groupBy(self::TABLE_NAME . '.uid')
             ->executeQuery();
 
         $resultRows = [];
@@ -78,7 +81,7 @@ class CantoFileIndexRepository extends FileIndexRepository
      * @param bool $includeMissing
      * @param string $fileName
      */
-    public function findByFolders(array $folders, $includeMissing = true, $fileName = null): array
+    public function findByFolders(array $folders, bool $includeMissing = true, $fileName = null): array
     {
         $storageUids = [];
         $folderIdentifiers = [];
@@ -97,17 +100,17 @@ class CantoFileIndexRepository extends FileIndexRepository
 
         /** @var QueryBuilder $queryBuilder */
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getQueryBuilderForTable($this->table);
+            ->getQueryBuilderForTable(self::TABLE_NAME);
 
         $queryBuilder
             ->select(...$this->fieldsWithTableNamePrefix)
-            ->from($this->table)
+            ->from(self::TABLE_NAME)
             ->leftJoin(
-                $this->table,
+                self::TABLE_NAME,
                 'sys_file_canto_album',
                 'sys_file_canto_album',
                 $queryBuilder->expr()->eq(
-                    $this->table . '.uid',
+                    self::TABLE_NAME . '.uid',
                     $queryBuilder->quoteIdentifier('sys_file_canto_album.file')
                 )
             )
@@ -121,7 +124,7 @@ class CantoFileIndexRepository extends FileIndexRepository
                     $queryBuilder->createNamedParameter($storageUids, Connection::PARAM_INT_ARRAY)
                 )
             )
-            ->groupBy($this->table . '.uid');
+            ->groupBy(self::TABLE_NAME . '.uid');
 
         if (isset($fileName)) {
             $nameParts = str_getcsv($fileName, ' ', escape: '\\');

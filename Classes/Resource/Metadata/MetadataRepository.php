@@ -15,15 +15,18 @@ use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\RootLevelRestriction;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Resource\Event\EnrichFileMetaDataEvent;
 use TYPO3\CMS\Core\Resource\Index\MetaDataRepository as Typo3MetaDataRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class MetadataRepository extends Typo3MetaDataRepository
+readonly class MetadataRepository extends Typo3MetaDataRepository implements MetadataRepositoryInterface
 {
+    protected const TABLE_NAME = 'sys_file_metadata';
+
     public function findByFileUidAndLanguageUid(int $uid, int $languageUid): array
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($this->tableName);
+        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
             ->getRestrictions()
             ->add(GeneralUtility::makeInstance(RootLevelRestriction::class))
@@ -31,7 +34,7 @@ class MetadataRepository extends Typo3MetaDataRepository
 
         $record = $queryBuilder
             ->select('*')
-            ->from($this->tableName)
+            ->from(self::TABLE_NAME)
             ->where(
                 $queryBuilder->expr()->eq(
                     'file',
@@ -49,7 +52,8 @@ class MetadataRepository extends Typo3MetaDataRepository
             return [];
         }
 
-        return $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$record['uid'], $record))->getRecord();
+        $eventDispatcher = GeneralUtility::makeInstance(EventDispatcher::class);
+        return $eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$record['uid'], $record))->getRecord();
     }
 
     /**
@@ -57,14 +61,14 @@ class MetadataRepository extends Typo3MetaDataRepository
      */
     public function findAllByFileUid(int $uid): array
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($this->tableName);
+        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
             ->getRestrictions()
             ->add(GeneralUtility::makeInstance(RootLevelRestriction::class));
 
         $statement = $queryBuilder
             ->select('*')
-            ->from($this->tableName)
+            ->from(self::TABLE_NAME)
             ->where(
                 $queryBuilder->expr()->eq(
                     'file',
@@ -75,9 +79,10 @@ class MetadataRepository extends Typo3MetaDataRepository
             ->executeQuery();
 
         $records = [];
+        $eventDispatcher = GeneralUtility::makeInstance(EventDispatcher::class);
 
         while ($row = $statement->fetchAssociative()) {
-            $records[(int)$row['uid']] = $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$row['uid'], $row))->getRecord();
+            $records[(int)$row['uid']] = $eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$row['uid'], $row))->getRecord();
         }
 
         return $records;

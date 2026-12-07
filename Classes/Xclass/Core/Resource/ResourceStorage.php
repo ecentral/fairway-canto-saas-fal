@@ -16,6 +16,7 @@ use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Folder;
+use TYPO3\CMS\Core\Resource\FolderInterface;
 use TYPO3\CMS\Core\Resource\ResourceStorage as CoreResourceStorage;
 use TYPO3\CMS\Core\Service\FlexFormService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -65,7 +66,7 @@ class ResourceStorage extends CoreResourceStorage
         return $this->checkCantoFileActionPermission($action, $file);
     }
 
-    public function checkFolderActionPermission($action, ?Folder $folder = null)
+    public function checkFolderActionPermission(string $action, ?FolderInterface $folder = null): bool
     {
         $driverType = $folder?->getStorage()->getDriverType();
         if ($driverType != 'Canto') {
@@ -74,7 +75,7 @@ class ResourceStorage extends CoreResourceStorage
         return $this->checkCantoFolderActionPermission($action, $folder);
     }
 
-    public function isWithinFileMountBoundaries($subject, $checkWriteAccess = false)
+    public function isWithinFileMountBoundaries($subject, $checkWriteAccess = false): bool
     {
         if (!$this->evaluatePermissions) {
             return true;
@@ -150,11 +151,11 @@ class ResourceStorage extends CoreResourceStorage
             if (str_starts_with($mountIdentifier, 'folder<>ROOT')) {
                 return true;
             }
-            if ($subject instanceof Folder && method_exists($this->driver, 'folderExistsInFolder')) {
-                return (bool)$this->driver->folderExistsInFolder($identifier, $mountIdentifier);
+            if ($subject instanceof Folder) {
+                return $this->driver->folderExistsInFolder($identifier, $mountIdentifier);
             }
-            if ($subject instanceof FileInterface && method_exists($this->driver, 'fileExistsInFolder')) {
-                return (bool)$this->driver->fileExistsInFolder($identifier, $mountIdentifier);
+            if ($subject instanceof FileInterface) {
+                return $this->driver->fileExistsInFolder($identifier, $mountIdentifier);
             }
         } catch (Throwable) {
             return false;
@@ -223,7 +224,7 @@ class ResourceStorage extends CoreResourceStorage
         return true;
     }
 
-    public function checkCantoFolderActionPermission($action, ?Folder $folder = null)
+    public function checkCantoFolderActionPermission($action, ?FolderInterface $folder = null)
     {
         // Check 1: Does the user have permission to perform the action? e.g. "writeFolder"
         if ($this->checkUserCantoActionPermission($action, 'Folder') === false) {

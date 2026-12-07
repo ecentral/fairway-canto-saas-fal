@@ -16,13 +16,12 @@ use Fairway\CantoSaasFal\Utility\CantoUtility;
 use Fairway\CantoSaasFal\Utility\DriverUtility;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
 final readonly class NewAssetVersionWebhookEventListener
 {
-    public function __construct(private ResourceFactory $resourceFactory, private StorageRepository $storageRepository, private ProcessedFileRepository $processedFileRepository)
+    public function __construct(private StorageRepository $storageRepository, private ProcessedFileRepository $processedFileRepository)
     {
     }
 
@@ -50,7 +49,7 @@ final readonly class NewAssetVersionWebhookEventListener
     private function getFile(array $storages, string $identifier): ?File
     {
         foreach ($storages as $storage) {
-            $file = $this->resourceFactory->getFileObjectByStorageAndIdentifier($storage->getUid(), $identifier);
+            $file = $storage->getFileByIdentifier($identifier);
             if ($file instanceof File) {
                 return $file;
             }

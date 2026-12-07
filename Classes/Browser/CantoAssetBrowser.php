@@ -24,9 +24,9 @@ use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\VersionNumberUtility;
-use TYPO3\CMS\Core\View\FluidViewAdapter;
+use TYPO3\CMS\Fluid\View\FluidViewAdapter;
 
-if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>=')) {
+if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '14.0.0', '>=')) {
     final class CantoAssetBrowser extends AbstractElementBrowser implements ElementBrowserInterface, LinkParameterProviderInterface
     {
         protected ResourceStorage $storage;
@@ -54,7 +54,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>
             return [
                 'data-mode'                    => 'canto',
                 'data-storage-uid'             => (string)$this->storage->getUid(),
-                'data-allowed-file-extensions' => explode('|', $this->bparams)[3] ?? ''
+                'data-allowed-file-extensions' => $this->browserParameters->allowedTypes,
             ];
         }
 
@@ -134,10 +134,18 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>
 
         public function getUrlParameters(array $values): array
         {
-            return [
-                'mode'    => 'canto',
-                'bparams' => $this->bparams
-            ];
+            $values = array_replace_recursive(
+                array_merge(
+                    [
+                        'mode' => $this->identifier,
+                        'expandFolder' => (string)$this->storage->getUid(),
+                    ],
+                    $this->browserParameters->toQueryParameters()
+                ),
+                $values
+            );
+
+            return array_filter($values, static fn ($value) => $value !== null && trim((string)$value) !== '');
         }
 
         public function isCurrentlySelectedItem(array $values): bool
@@ -150,7 +158,19 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '>
          */
         protected function initializeStorage(): void
         {
-            $storageId = (int)(explode('|', $this->bparams)[5] ?? 0);
+            $request = $this->getRequest();
+            $queryParams = $request->getQueryParams();
+            $parsedBody = $request->getParsedBody();
+            $parsedBody = is_array($parsedBody) ? $parsedBody : [];
+
+            $storageId = (int)(
+                $queryParams['expandFolder']
+                ?? $parsedBody['expandFolder']
+                ?? $queryParams['storage']
+                ?? $parsedBody['storage']
+                ?? explode('|', $this->bparams)[5]
+                ?? 0
+            );
             $this->storage = $this->findStorageById($storageId);
         }
 
