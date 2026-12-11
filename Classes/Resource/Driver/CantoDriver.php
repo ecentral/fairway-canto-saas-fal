@@ -29,6 +29,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Resource\Capabilities;
@@ -86,8 +87,14 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             $this->cantoRepository = GeneralUtility::makeInstance(CantoRepository::class);
             try {
                 $this->cantoRepository->initialize($this->storageUid, $this->configuration);
-            } catch (AuthorizationFailedException) {
-                echo 'Append Canto Fal Driver configuration.';
+            } catch (AuthorizationFailedException|NotAuthorizedException $e) {
+                GeneralUtility::makeInstance(LogManager::class)
+                    ->getLogger(self::class)
+                    ->warning(sprintf(
+                        'Canto storage could not be initialized (%s, code %s)',
+                        $e::class,
+                        $e->getCode()
+                    ));
             }
         }
         $this->mdcUrlGenerator = GeneralUtility::makeInstance(MdcUrlGenerator::class);
@@ -215,6 +222,9 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
     {
         if ($folderIdentifier === $this->rootFolderIdentifier) {
             return true;
+        }
+        if (!CantoUtility::isValidCombinedIdentifier((string)$folderIdentifier)) {
+            return false;
         }
 
         $scheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
@@ -421,6 +431,13 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             return true;
         }
 
+        if (
+            !CantoUtility::isValidCombinedIdentifier($folderIdentifier)
+            || !CantoUtility::isValidCombinedIdentifier($identifier)
+        ) {
+            return false;
+        }
+
         // get scheme and id
         $folderScheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
         $identifierScheme = CantoUtility::getSchemeFromCombinedIdentifier($identifier);
@@ -440,13 +457,6 @@ class CantoDriver extends AbstractDriver implements StreamableDriverInterface
             $identifier !== 'folder<>ROOT'
         ) {
             return true;
-        }
-
-        if (
-            !CantoUtility::isValidCombinedIdentifier($folderIdentifier)
-            || !CantoUtility::isValidCombinedIdentifier($identifier)
-        ) {
-            return false;
         }
 
         try {

@@ -16,7 +16,9 @@ use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Folder;
+use TYPO3\CMS\Core\Resource\InaccessibleFolder;
 use TYPO3\CMS\Core\Resource\ResourceStorage as CoreResourceStorage;
+use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Service\FlexFormService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -39,6 +41,53 @@ class ResourceStorageV12AndV13 extends CoreResourceStorage
 
         $this->setDefaultConfiguration();
         parent::__construct($driver, $storageRecord, $eventDispatcher);
+    }
+
+    public function isOnline(): bool
+    {
+        if (!empty($this->storageRecord['deleted'])) {
+            return false;
+        }
+
+        return parent::isOnline();
+    }
+
+    public function getProcessingFolder(?File $file = null): Folder
+    {
+        if ($file !== null && $file->getStorage()->getUid() !== $this->getUid()) {
+            return parent::getProcessingFolder($file);
+        }
+
+        if ($this->getDriverType() !== 'Canto') {
+            return parent::getProcessingFolder($file);
+        }
+
+        $configuredProcessingFolder = (string)($this->storageRecord['processingfolder'] ?? '');
+        if (str_contains($configuredProcessingFolder, ':')) {
+            return parent::getProcessingFolder($file);
+        }
+
+        $defaultStorage = GeneralUtility::makeInstance(StorageRepository::class)->getDefaultStorage();
+        if (
+            $defaultStorage !== null
+            && $defaultStorage->getUid() !== $this->getUid()
+            && $defaultStorage->getDriverType() !== 'Canto'
+            && empty($defaultStorage->getStorageRecord()['deleted'])
+        ) {
+            return $defaultStorage->getProcessingFolder();
+        }
+
+        $identifier = trim($configuredProcessingFolder, '/');
+        if ($identifier === '') {
+            $identifier = self::DEFAULT_ProcessingFolder;
+        }
+
+        return GeneralUtility::makeInstance(
+            InaccessibleFolder::class,
+            $this,
+            '/' . $identifier . '/',
+            $identifier
+        );
     }
 
     private function setDefaultConfiguration()

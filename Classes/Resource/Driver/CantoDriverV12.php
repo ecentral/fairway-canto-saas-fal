@@ -39,6 +39,7 @@ use Throwable;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Resource\Driver\AbstractDriver;
@@ -104,8 +105,14 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
                 $this->cantoRepository = GeneralUtility::makeInstance(CantoRepository::class);
                 try {
                     $this->cantoRepository->initialize($this->storageUid, $this->configuration);
-                } catch (AuthorizationFailedException) {
-                    echo 'Append Canto Fal Driver configuration.';
+                } catch (AuthorizationFailedException|NotAuthorizedException $e) {
+                    GeneralUtility::makeInstance(LogManager::class)
+                        ->getLogger(self::class)
+                        ->warning(sprintf(
+                            'Canto storage could not be initialized (%s, code %s)',
+                            $e::class,
+                            $e->getCode()
+                        ));
                 }
             }
             $this->mdcUrlGenerator = GeneralUtility::makeInstance(MdcUrlGenerator::class);
@@ -233,6 +240,9 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
         {
             if ($folderIdentifier === $this->rootFolderIdentifier) {
                 return true;
+            }
+            if (!CantoUtility::isValidCombinedIdentifier((string)$folderIdentifier)) {
+                return false;
             }
 
             $scheme = CantoUtility::getSchemeFromCombinedIdentifier($folderIdentifier);
@@ -434,12 +444,7 @@ if (version_compare(VersionNumberUtility::getCurrentTypo3Version(), '13.0.0', '<
         {
             $folderIdentifier = $this->normalizeCombinedIdentifier((string)$folderIdentifier);
             $identifier = $this->normalizeCombinedIdentifier((string)$identifier);
-            /*
-             * Ensure that the given identifiers are valid. Do not throw an exception,
-             * because the processing folder is currently handed to this method, even
-             * if it is configured for another driver.
-             * See https://forge.typo3.org/issues/94645
-             */
+
             if (
                 !CantoUtility::isValidCombinedIdentifier($folderIdentifier)
                 || !CantoUtility::isValidCombinedIdentifier($identifier)

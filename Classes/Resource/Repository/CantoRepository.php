@@ -74,6 +74,7 @@ class CantoRepository
 
     /**
      * @throws AuthorizationFailedException
+     * @throws NotAuthorizedException
      */
     public function initialize(int $storageUid, array $driverConfiguration): void
     {
